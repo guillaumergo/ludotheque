@@ -220,11 +220,22 @@ let dbPromise = null, stockageOK = true;
 function ouvrirDB(){
   return new Promise((res,rej)=>{
     let r;
-    try { r = indexedDB.open("ludotheque",2); } catch(e){ return rej(e); }
+    try { r = indexedDB.open("ludotheque",3); } catch(e){ return rej(e); }
     r.onupgradeneeded = ()=>{
-      const db=r.result;
+      const db=r.result, t=r.transaction;
       if (!db.objectStoreNames.contains("jeux")) db.createObjectStore("jeux",{keyPath:"id"});
       if (!db.objectStoreNames.contains("reglages")) db.createObjectStore("reglages");
+      if (!db.objectStoreNames.contains("html")){
+        // Version 3 : le code des jeux (lourd) est rangé à part, et n'est lu qu'au lancement d'un jeu.
+        // Les fiches (nom, image, catégorie) restent seules en mémoire : la ludothèque s'ouvre vite.
+        const sh = db.createObjectStore("html");
+        t.objectStore("jeux").openCursor().onsuccess = (ev)=>{
+          const c=ev.target.result; if(!c) return;
+          const j=c.value;
+          if (j.html!=null){ sh.put(j.html, j.id); delete j.html; j.aHtml=true; c.update(j); }
+          c.continue();
+        };
+      }
     };
     r.onsuccess = ()=> res(r.result);
     r.onerror = ()=> rej(r.error);
@@ -240,8 +251,26 @@ function req(mode, action, store="jeux"){
   }));
 }
 const tousLesJeux = ()=> req("readonly", s=>s.getAll());
-const enregistrer = (j)=> req("readwrite", s=>s.put(j));
-const supprimer   = (id)=> req("readwrite", s=>s.delete(id));
+/* Enregistre la fiche d'un jeu ; si j.html est présent, le code est rangé à part puis retiré de la mémoire. */
+function enregistrer(j){
+  const html = j.html; const fiche = Object.assign({}, j); delete fiche.html;
+  if (html!=null){ fiche.aHtml = j.aHtml = true; }
+  return dbPromise.then(db => new Promise((res,rej)=>{
+    const t = db.transaction(["jeux","html"],"readwrite");
+    t.objectStore("jeux").put(fiche);
+    if (html!=null) t.objectStore("html").put(html, j.id);
+    t.oncomplete = ()=>{ if (j.html===html) delete j.html; res(); };
+    t.onerror = t.onabort = ()=> rej(t.error);
+  }));
+}
+function supprimer(id){
+  return dbPromise.then(db => new Promise((res,rej)=>{
+    const t = db.transaction(["jeux","html"],"readwrite");
+    t.objectStore("jeux").delete(id); t.objectStore("html").delete(id);
+    t.oncomplete = ()=> res(); t.onerror = t.onabort = ()=> rej(t.error);
+  }));
+}
+const lireHtml = (id)=> req("readonly", s=>s.get(id), "html");
 const lireReglage  = (k)=> req("readonly", s=>s.get(k), "reglages");
 const ecrireReglage= (k,v)=> req("readwrite", s=>s.put(v,k), "reglages");
 const effacerReglage=(k)=> req("readwrite", s=>s.delete(k), "reglages");
@@ -271,7 +300,7 @@ function tuile(j){
     if (j.miniature){
       b.classList.add("img");
       b.innerHTML=`<img class="mini" alt=""><span class="badge">✏️</span><span class="nom"></span>`;
-      b.querySelector(".mini").src=j.miniature;
+      const im=b.querySelector(".mini"); im.loading="lazy"; im.decoding="async"; im.src=j.miniature;
       b.querySelector(".nom").style.background=j.couleur;
     } else {
       b.innerHTML=`<span class="badge">✏️</span><span class="emo"></span><span class="nom"></span>`;
@@ -407,7 +436,7 @@ $("dSansImage").onclick = ()=>{ miniEdit=null; miniAutoEdit=false; majApercu(); 
 $("dCapture").onclick = async ()=>{
   const b=$("dCapture"), txt=b.textContent; b.disabled=true; b.textContent="⏳ Capture…";
   try{
-    const m=await capturer(edite.html);
+    const m=await capturer(await lireHtml(edite.id));
     if (m){ miniEdit=m; miniAutoEdit=true; majApercu(); }
     else toast("Capture impossible pour ce jeu : choisis plutôt une image (une capture d'écran de la tablette marche très bien)");
   }catch(err){ toast("Capture impossible pour ce jeu : choisis plutôt une image"); }
@@ -522,14 +551,14 @@ async function traiterMiniatures(){
     while ($("lecteur").classList.contains("open")) await attendre(1500);   // jamais pendant qu'un enfant joue
     const j=fileMini.shift();
     if (j.miniature && !j.miniAuto) continue;                               // image choisie à la main : on n'y touche pas
-    try{ const m=await capturer(j.html); if(m){ j.miniature=m; j.miniAuto=true; } }catch(e){}
+    try{ const m=await capturer(await lireHtml(j.id)); if(m){ j.miniature=m; j.miniAuto=true; } }catch(e){}
     j.miniTente=true;
     if (jeux.includes(j)){ try{ await enregistrer(j); }catch(e){} afficher(); }
   }
   miniEnCours=false;
 }
-$("dTelecharger").onclick = ()=>{
-  telecharger(new Blob([edite.html],{type:"text/html"}), nomFichier(edite.nom)+".html");
+$("dTelecharger").onclick = async ()=>{
+  telecharger(new Blob([await lireHtml(edite.id)],{type:"text/html"}), nomFichier(edite.nom)+".html");
 };
 
 /* ---------- Jouer ---------- */
@@ -558,8 +587,13 @@ function pleinEcranLecteur(){
   try{ const p=(el.requestFullscreen||el.webkitRequestFullscreen||(()=>{})).call(el); if(p&&p.catch)p.catch(()=>{}); }catch(e){}
 }
 addEventListener("message", e=>{ if (e.data==="ludo-plein-ecran" && $("lecteur").classList.contains("open")) pleinEcranLecteur(); });
-function jouer(j){
-  enCours = URL.createObjectURL(new Blob([versionJeu(j.html)],{type:"text/html"}));
+async function jouer(j){
+  if (enCours) return;
+  enCours = "…";
+  let html; try{ html = await lireHtml(j.id); }catch(e){}
+  if (html==null){ enCours=null; return toast("Ce jeu n'est pas encore sur l'appareil : mets à jour la collection avec internet"); }
+  enCours = URL.createObjectURL(new Blob([versionJeu(html)],{type:"text/html"}));
+  html = null;
   $("cadre").src = enCours;
   $("lecteur").classList.add("open");
   pleinEcranLecteur();
@@ -567,7 +601,7 @@ function jouer(j){
 }
 function quitterJeu(){
   $("cadre").src="about:blank";
-  if (enCours){ URL.revokeObjectURL(enCours); enCours=null; }
+  if (enCours && enCours!=="…"){ URL.revokeObjectURL(enCours); } enCours=null;
   $("lecteur").classList.remove("open");
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
   bloqueJusqua = performance.now() + 1000;
@@ -605,9 +639,11 @@ function telecharger(blob, nom){
 }
 $("btnMenu").onclick = (e)=>{ e.stopPropagation(); $("menuList").classList.toggle("open"); };
 addEventListener("click",()=> $("menuList").classList.remove("open"));
-$("btnExport").onclick = ()=>{
-  const perso = jeux.filter(j=>!j.coll);
-  if(!perso.length) return toast("Aucun jeu ajouté à la main à sauvegarder.");
+$("btnExport").onclick = async ()=>{
+  const fiches = jeux.filter(j=>!j.coll);
+  if(!fiches.length) return toast("Aucun jeu ajouté à la main à sauvegarder.");
+  const perso = [];
+  for (const j of fiches){ const html = await lireHtml(j.id); if (html!=null){ const c=Object.assign({},j,{html}); delete c.aHtml; perso.push(c); } }
   const data={format:"ludotheque",version:1,titre:lireTitre(),date:new Date().toISOString(),jeux:perso};
   const d=new Date().toISOString().slice(0,10);
   telecharger(new Blob([JSON.stringify(data)],{type:"application/json"}),`ludotheque-sauvegarde-${d}.json`);
@@ -719,12 +755,12 @@ async function majCollection(silencieux, cle, progression){
     const metaDe = e=>({nom:e.nom, emoji:e.emoji, couleur:e.couleur, dossier:e.categorie, miniature:e.miniature||null});
     // nom, catégorie, icône… changés sans que le jeu change : on met juste les infos à jour
     for (const e of cat.jeux){
-      const j=parId.get("c:"+e.id); if (!j || j.coll.empreinte!==e.empreinte || !j.html) continue;
+      const j=parId.get("c:"+e.id); if (!j || j.coll.empreinte!==e.empreinte || !j.aHtml) continue;
       const meta=metaDe(e), avant=j.coll.meta||{}; let change=false;
       for (const k in meta){ if (JSON.stringify(meta[k])!==JSON.stringify(avant[k])){ change=true; if (j[k]===avant[k]) j[k]=meta[k]; } }
       if (change){ j.coll = {empreinte:e.empreinte, meta}; await enregistrer(j); }
     }
-    const aFaire = cat.jeux.filter(e=>{ const j=parId.get("c:"+e.id); return !j || j.coll.empreinte!==e.empreinte || !j.html; });
+    const aFaire = cat.jeux.filter(e=>{ const j=parId.get("c:"+e.id); return !j || j.coll.empreinte!==e.empreinte || !j.aHtml; });
     const total = aFaire.reduce((s,e)=>s+e.taille,0); let fait=0, nouveaux=0, majs=0;
     for (const e of aFaire){
       if (progression) progression(fait/total, e.nom);
