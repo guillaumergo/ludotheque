@@ -17,8 +17,12 @@
  *        occupe: () => false,  // optionnel : vrai quand une fenêtre du jeu (fiche, cadrage
  *                              // photo…) est ouverte ; contacteurs et balayage s'arrêtent
  *        maintien: (appuye) => {},     // optionnel : le contacteur unique (ou tout l'écran)
- *        maintienActif: () => true     // sert à « maintenir pour agir » : le jeu reçoit
+ *        maintienActif: () => true,    // sert à « maintenir pour agir » : le jeu reçoit
  *                                      // l'appui (true) puis le relâchement (false)
+ *        exercice: {                   // optionnel : propose le « Mode exercice »
+ *          anime: () => false,         //   vrai tant qu'une animation est en cours
+ *          disposer: () => {}          //   optionnel : replace les boutons ; le jeu range alors
+ *        }                             //   ses boutons dans l'ordre Arcadia.ordonner(liste, el)
  *      });
  *   Les fenêtres propres au jeu portent l'attribut data-arcadia-ui pour rester utilisables.
  *   Arcadia.surReinit(fn) ajoute une action au bouton « Réinitialiser ».
@@ -32,6 +36,9 @@
  *     premier appui puis validé par un second), un seul au hasard ; en mode un seul
  *     contacteur, « tout l'écran » fait compter n'importe quel appui sur l'écran,
  *     chaque contacteur étant détecté (touche, clic gauche ou clic droit) ;
+ *   - « Mode exercice » (jeux qui le déclarent) : pendant l'animation, les appuis ne comptent
+ *     pas et les boutons sont grisés ; à la fin, les boutons changent de place au hasard.
+ *     Un bilan note pour chaque essai le bouton choisi et l'endroit touché ;
  *   - bouton pause pour les jeux qui le demandent ;
  *   - Réinitialiser et Quitter le jeu (dans la ludothèque).
  */
@@ -42,7 +49,7 @@ if (window.Arcadia) return;
 var LOGO = "__ARCADIA_LOGO__";
 var DANS_LUDO = window.parent !== window;
 var CLE_COMMUN = "arcadia-commun";
-var DEFAUT = { rapproche:false, delai:1, contacteur:false, mode:"balayage", vitesse:2, demarrage:"auto", unique:null, ecran:false };
+var DEFAUT = { rapproche:false, delai:1, contacteur:false, mode:"balayage", vitesse:2, demarrage:"auto", unique:null, ecran:false, exercice:false };
 
 function lire(k){ try{ return JSON.parse(localStorage.getItem(k) || "null"); }catch(e){ return null; } }
 function ecrire(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
@@ -97,6 +104,10 @@ function memeEntree(x, e){
 /* ---------- Déclencher une cible (contacteur) ---------- */
 function activer(el){
   var liste = cibles(), i = liste.indexOf(el);
+  if (exoActif()){
+    if (exo.verrou){ exoIgnore(); return; }
+    exoNoter(el);
+  }
   surbrillance(el, true);
   synth = true;
   try{
@@ -124,6 +135,19 @@ function accepte(){
 function occupe(){ try{ return !!(cfg.occupe && cfg.occupe()); }catch(e){ return false; } }
 function avecContacteur(){ return !!(C.contacteur && cfg.contacteur && cfg.contacteur.length); }
 function ecranContacteur(){ return avecContacteur() && C.ecran && C.mode !== "fonction" && !A.ouvert && !A.enPause && !occupe(); }
+/* Mode exercice : pendant l'animation, un appui hors du menu ne compte pas (tout le geste est avalé) */
+var gesteExo = false;
+function filtreExo(e){
+  if (synth || dansUI(e.target)) return;
+  if (e.type === "pointerdown"){
+    gesteExo = exoBloque();
+    if (gesteExo) exoIgnore();
+  }
+  if (gesteExo) stop(e);
+}
+["pointerdown","touchstart","mousedown","pointerup","pointercancel","touchend","mouseup","click","contextmenu"].forEach(function(ev){
+  addEventListener(ev, filtreExo, { capture:true, passive:false });
+});
 var gesteEcran = false, maintenu = false;
 /* « Maintenir pour agir » : le jeu reçoit l'appui puis le relâchement du contacteur unique */
 function maintienActif(){ try{ return !!(cfg.maintien && (!cfg.maintienActif || cfg.maintienActif())); }catch(e){ return false; } }
@@ -170,6 +194,7 @@ addEventListener("keydown", function(e){
     return;
   }
   if (avecContacteur() && !dansUI(e.target) && !occupe() && entreeContacteur(e)){ stop(e); return; }
+  if (exoActif() && !dansUI(e.target) && exoClavier(e)) return;
   if (C.rapproche && !dansUI(e.target)){
     if (e.repeat || !accepte()) stop(e);
   }
@@ -206,12 +231,13 @@ function entreeContacteur(e){
     liste = cibles();
     for (var i = 0; i < liste.length; i++){
       var x = J.entrees[nomCible(liste[i], i)];
-      if (memeEntree(x, e)){ avale = x; if (accepte()) activer(liste[i]); return true; }
+      if (memeEntree(x, e)){ avale = x; if (exoBloque()) exoIgnore(); else if (accepte()) activer(liste[i]); return true; }
     }
     return false;
   }
   if (!memeEntree(C.unique, e)) return false;
   avale = C.unique;
+  if (exoBloque()){ exoIgnore(); return true; }
   if (maintienActif()){ appuyer(); return true; }
   appuiUnique();
   return true;
@@ -219,6 +245,7 @@ function entreeContacteur(e){
 /* Un appui du contacteur unique (ou de l'écran entier) : hasard ou balayage */
 function appuiUnique(){
   var mode = C.mode, liste;
+  if (exoBloque()){ exoIgnore(); return true; }
   if (!accepte()) return true;
   liste = cibles();
   if (!liste.length) return true;
@@ -244,7 +271,7 @@ function memeEntreeActive(e){
 /* ---------- Balayage ---------- */
 var balayage = {
   pos:0, minuteur:null, attente:true, pasFaits:0,
-  actif:function(){ return avecContacteur() && C.mode === "balayage" && (C.unique || C.ecran) && !A.ouvert && !A.enPause && !occupe(); },
+  actif:function(){ return avecContacteur() && C.mode === "balayage" && (C.unique || C.ecran) && !A.ouvert && !A.enPause && !occupe() && !exoBloque(); },
   pas:function(){
     var liste = cibles();
     if (!balayage.actif() || !liste.length){ surbrillance(null); return; }
@@ -278,6 +305,109 @@ function placerHalo(){
 }
 addEventListener("resize", placerHalo);
 setInterval(placerHalo, 250);
+
+/* ---------- Mode exercice ----------
+   Un appui sur un bouton lance l'animation : jusqu'à sa fin, les appuis ne comptent plus et les
+   boutons sont grisés. À la fin, les boutons changent de place au hasard (le bouton choisi bouge
+   toujours). Chaque essai est noté : bouton choisi et endroit touché (place 1, 2, 3…). */
+var exo = { verrou:false, vu:false, depuis:0, dernier:null, rangs:null };
+var MAX_ESSAIS = 500;
+function exoPropose(){ return !!(cfg.exercice && cfg.exercice.anime); }
+function exoActif(){ return !!(C.exercice && exoPropose() && !A.ouvert && !occupe()); }
+function exoBloque(){ return exoActif() && exo.verrou; }
+function animeJeu(){ try{ return !!cfg.exercice.anime(); }catch(e){ return false; } }
+function bilan(){
+  if (!J.bilan || !Array.isArray(J.bilan.essais)) J.bilan = { debut:Date.now(), essais:[], ignores:0, plan:null };
+  return J.bilan;
+}
+/* Boutons dans l'ordre où on les voit (ordre du document) */
+function ciblesTriees(){
+  return cibles().sort(function(a, b){ return a === b ? 0 : (a.compareDocumentPosition(b) & 4 ? -1 : 1); });
+}
+function griser(v){
+  var tous = cibles();
+  try{ (cfg.cibles() || []).forEach(function(el){ if (tous.indexOf(el) < 0) tous.push(el); }); }catch(e){}
+  tous.forEach(function(el){ el.classList.toggle("arcadia-attente", !!v); });
+}
+function exoNoter(el){
+  var liste = ciblesTriees(), place = liste.indexOf(el), b = bilan();
+  var W = innerWidth || 1, H = innerHeight || 1;
+  b.essais.push({ b:nomCible(el, place), p:place + 1, n:liste.length, t:Date.now() });
+  if (b.essais.length > MAX_ESSAIS) b.essais.splice(0, b.essais.length - MAX_ESSAIS);
+  b.plan = { r:H / W, places:liste.map(function(x){ var r = x.getBoundingClientRect();
+    return [r.left / W, r.top / H, r.width / W, r.height / H].map(function(v){ return Math.round(v * 1000) / 1000; }); }) };
+  exo.dernier = el;
+  exo.verrou = true; exo.vu = false; exo.depuis = performance.now();
+  griser(true);
+  sauver();
+}
+function exoIgnore(){ bilan().ignores++; sauver(); }
+/* Clavier en mode exercice : la touche 1 déclenche le bouton à la 1re place, etc.
+   (l'endroit compte, pas le bouton) ; Espace ou Entrée : un bouton au hasard. */
+function exoClavier(e){
+  var m = /^(Digit|Numpad)([1-9])$/.exec(e.code), hasard = e.code === "Space" || e.code === "Enter" || e.code === "NumpadEnter";
+  if (!m && !hasard) return false;
+  stop(e);
+  if (e.repeat) return true;
+  if (exo.verrou){ exoIgnore(); return true; }
+  if (!accepte()) return true;
+  var liste = ciblesTriees(), el = m ? liste[+m[2] - 1] : liste[Math.floor(Math.random() * liste.length)];
+  if (el) activer(el);
+  return true;
+}
+/* Ordre des boutons demandé par le mode exercice (le jeu range ses boutons dans cet ordre) */
+function ordonner(liste, versEl){
+  liste = Array.prototype.slice.call(liste || []);
+  if (!exo.rangs || !C.exercice) return liste;
+  var f = versEl || function(x){ return x; };
+  var rang = function(x){ var el = null; try{ el = f(x); }catch(e){} var r = el && exo.rangs.get(el); return r == null ? 1e6 : r; };
+  return liste.map(function(x, i){ return { x:x, r:rang(x), i:i }; })
+    .sort(function(a, b){ return (a.r - b.r) || (a.i - b.i); }).map(function(o){ return o.x; });
+}
+function disposerJeu(){
+  try{ if (cfg.exercice && cfg.exercice.disposer){ cfg.exercice.disposer(); return true; } }catch(e){}
+  return false;
+}
+function melanger(){
+  var avant = ciblesTriees(), n = avant.length;
+  if (n < 2) return;
+  var ordre, essai = 0;
+  do {
+    ordre = avant.slice();
+    for (var i = n - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = ordre[i]; ordre[i] = ordre[j]; ordre[j] = t; }
+    var pareil = ordre.every(function(el, k){ return el === avant[k]; });
+    var bouge = !exo.dernier || avant.indexOf(exo.dernier) < 0 || ordre.indexOf(exo.dernier) !== avant.indexOf(exo.dernier);
+  } while ((pareil || !bouge) && ++essai < 60);
+  exo.rangs = new WeakMap();
+  ordre.forEach(function(el, k){ exo.rangs.set(el, k); });
+  if (!disposerJeu()){
+    /* Jeu sans fonction de disposition : on échange les boutons dans la page */
+    var reperes = avant.map(function(el){ var c = document.createComment("arcadia"); el.parentNode.insertBefore(c, el); return c; });
+    reperes.forEach(function(c, k){ c.parentNode.replaceChild(ordre[k], c); });
+  }
+  balayage.pos = 0; balayage.relancer();
+}
+function exoFin(melange){
+  exo.verrou = false; exo.vu = false;
+  griser(false);
+  if (melange) melanger();
+  else balayage.relancer();
+}
+function exoArreter(){
+  if (exo.verrou) exoFin(false);
+  if (exo.rangs){ exo.rangs = null; disposerJeu(); }
+}
+setInterval(function(){
+  if (!C.exercice || !exoPropose()){ if (exo.verrou || exo.rangs) exoArreter(); return; }
+  if (A.ouvert || occupe() || A.enPause) return;
+  var a = animeJeu();
+  if (!exo.verrou){
+    if (a){ exo.verrou = true; exo.vu = true; exo.depuis = performance.now(); exo.dernier = null; griser(true); balayage.relancer(); }
+    return;
+  }
+  if (a) exo.vu = true;
+  else if (exo.vu || performance.now() - exo.depuis > 900) exoFin(true);
+}, 100);
 
 /* ---------- Interface ---------- */
 var CSS = '\
@@ -339,6 +469,19 @@ var CSS = '\
 #arcadia-panneau .a-pied .a-quitter{background:#f6d9d4;color:#8c2318}\
 #arcadia-panneau .a-pied .a-fermer{background:#1e3f86;color:#fff;padding:0 30px;font-size:19px}\
 #arcadia-panneau .a-ce-jeu{font-size:17px}\
+.arcadia-attente{filter:grayscale(1) brightness(.92)!important;opacity:.42!important;transition:filter .2s,opacity .2s}\
+#arcadia-panneau .a-bilan{margin:6px 0 0;padding:12px 14px;background:#fff;border:2px solid #e4dccb;border-radius:14px;display:flex;flex-direction:column;gap:10px;font-size:16px}\
+#arcadia-panneau .a-bilan h4{margin:0;font-size:18px;color:#1e3f86}\
+#arcadia-panneau .a-bilan h5{margin:4px 0 0;font-size:15px;color:#b4692b;text-transform:uppercase;letter-spacing:.05em}\
+#arcadia-panneau .a-bilan p{margin:0;line-height:1.35}\
+#arcadia-panneau .a-barres{display:grid;grid-template-columns:auto 1fr auto;gap:4px 10px;align-items:center}\
+#arcadia-panneau .a-barre{height:14px;border-radius:7px;background:#ece4d3;overflow:hidden}\
+#arcadia-panneau .a-barre i{display:block;height:100%;background:#1e3f86;border-radius:7px}\
+#arcadia-panneau .a-barres span{font-variant-numeric:tabular-nums;white-space:nowrap}\
+#arcadia-panneau .a-plan{width:100%;max-width:360px;height:auto;background:#f3efe6;border:2px solid #1d2a44;border-radius:10px}\
+#arcadia-panneau .a-lecture{padding:8px 12px;border-left:4px solid #e8954a;background:#fbf8f1;border-radius:0 10px 10px 0}\
+#arcadia-panneau .a-suite{font-size:15px;color:#5b6475}\
+#arcadia-panneau .a-boutons{display:flex;flex-wrap:wrap;gap:8px}\
 @media (max-width:480px){#arcadia-panneau .a-pied .a-esp{display:none}#arcadia-panneau .a-pied button{flex:1 1 auto}}\
 ';
 
@@ -458,6 +601,142 @@ function detecteur(parent, libelle, lire, poser){
   l.append(nom, b); aff(); parent.appendChild(l);
 }
 
+/* ---------- Mode exercice : réglage et bilan ---------- */
+function pc(a, b){ return b ? Math.round(100 * a / b) + " %" : "–"; }
+function dateCourte(t){
+  try{ return new Date(t).toLocaleString("fr-FR", { day:"2-digit", month:"2-digit", hour:"2-digit", minute:"2-digit" }).replace(" ", " à "); }
+  catch(e){ return ""; }
+}
+function compter(liste, cle){
+  var m = {};
+  liste.forEach(function(x){ m[x[cle]] = (m[x[cle]] || 0) + 1; });
+  return Object.keys(m).map(function(k){ return { k:k, n:m[k] }; }).sort(function(a, b){ return b.n - a.n; });
+}
+/* Calcule le bilan (sert à l'affichage et au texte copié) */
+function analyse(){
+  var b = bilan(), E = b.essais, N = E.length, r = { N:N, b:b };
+  if (!N) return r;
+  r.boutons = compter(E, "b");
+  r.places = compter(E, "p").map(function(o){ o.k = +o.k; return o; });
+  r.nPlaces = E[N - 1].n || r.places.length;
+  var memeB = 0, memeP = 0;
+  for (var i = 1; i < N; i++){ if (E[i].b === E[i-1].b) memeB++; if (E[i].p === E[i-1].p) memeP++; }
+  r.memeB = memeB; r.memeP = memeP;
+  var hasard = 1 / Math.max(1, r.nPlaces), pB = r.boutons[0].n / N, pP = r.places[0].n / N;
+  r.hasard = hasard;
+  if (N < 10) r.lecture = "Encore peu d'essais (moins de 10) : pas de lecture possible pour l'instant.";
+  else if (pB >= 2 * hasard && pB - pP >= .15)
+    r.lecture = "Les choix suivent surtout un bouton (« " + r.boutons[0].k + " », " + pc(r.boutons[0].n, N) + ") alors qu'il change de place : indice en faveur d'un choix de stimulation.";
+  else if (pP >= 2 * hasard && pP - pB >= .15)
+    r.lecture = "Les appuis reviennent surtout au même endroit (place " + r.places[0].k + ", " + pc(r.places[0].n, N) + ") quel que soit le bouton : plutôt un geste répété qu'un choix.";
+  else r.lecture = "Pas de préférence nette, ni pour un bouton ni pour un endroit.";
+  return r;
+}
+function texteBilan(){
+  var r = analyse(), L = [];
+  L.push("Bilan du mode exercice — " + (cfg.titre || document.title || ""));
+  L.push("Depuis le " + dateCourte(r.b.debut) + " : " + r.N + " essai" + (r.N > 1 ? "s" : "") + ", " + r.b.ignores + " appui(s) pendant les animations (ignorés).");
+  if (!r.N) return L.join("\n");
+  L.push("", "Boutons choisis :");
+  r.boutons.forEach(function(o){ L.push("- " + o.k + " : " + o.n + " (" + pc(o.n, r.N) + ")"); });
+  L.push("", "Endroits touchés (places numérotées dans l'ordre des boutons à l'écran) :");
+  r.places.slice().sort(function(a, b){ return a.k - b.k; }).forEach(function(o){ L.push("- Place " + o.k + " : " + o.n + " (" + pc(o.n, r.N) + ")"); });
+  L.push("", "Au hasard : environ " + pc(1, r.nPlaces) + " pour chaque bouton et chaque place.");
+  if (r.N > 1){
+    L.push("Même bouton qu'à l'essai précédent (il avait changé de place) : " + r.memeB + " fois sur " + (r.N - 1) + ".");
+    L.push("Même endroit qu'à l'essai précédent (le bouton y avait changé) : " + r.memeP + " fois sur " + (r.N - 1) + ".");
+  }
+  L.push("", "Lecture : " + r.lecture + " À confirmer par l'observation.");
+  L.push("", "Suite des essais : " + r.b.essais.map(function(e){ return e.b + " (place " + e.p + ")"; }).join(", "));
+  return L.join("\n");
+}
+function barres(parent, lignes, N){
+  var g = h("div", { "class":"a-barres" });
+  lignes.forEach(function(o){
+    var nom = h("span"); nom.textContent = o.nom;
+    var barre = h("div", { "class":"a-barre" }, '<i style="width:' + Math.round(100 * o.n / N) + '%"></i>');
+    var v = h("span"); v.textContent = o.n + " · " + pc(o.n, N);
+    g.append(nom, barre, v);
+  });
+  parent.appendChild(g);
+}
+function planSVG(r){
+  var plan = r.b.plan; if (!plan || !plan.places || !plan.places.length) return null;
+  var H = Math.round(100 * (plan.r || .6)), compte = {}, max = 1;
+  r.places.forEach(function(o){ compte[o.k] = o.n; max = Math.max(max, o.n); });
+  var s = '<svg class="a-plan" viewBox="-2 -2 104 ' + (H + 4) + '" role="img" aria-label="Plan des endroits touchés">';
+  s += '<rect x="0" y="0" width="100" height="' + H + '" rx="2" fill="#dfe9f7"/>';
+  plan.places.forEach(function(q, i){
+    var n = compte[i + 1] || 0, x = q[0] * 100, y = q[1] * H, w = q[2] * 100, hh = q[3] * H, a = n ? .25 + .75 * n / max : 0;
+    s += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="1.5" fill="rgba(232,149,74,' + a.toFixed(2) + ')" stroke="#1d2a44" stroke-width=".5"/>';
+    var fs = Math.max(3, Math.min(w, hh) * .32).toFixed(1);
+    s += '<text x="' + (x + w / 2).toFixed(1) + '" y="' + (y + hh / 2).toFixed(1) + '" font-size="' + fs + '" text-anchor="middle" dominant-baseline="central" fill="#1d2a44" font-weight="700">' + n + '</text>';
+    s += '<text x="' + (x + 1.2).toFixed(1) + '" y="' + (y + 1.2).toFixed(1) + '" font-size="' + (fs * .55).toFixed(1) + '" dominant-baseline="hanging" fill="#1d2a44">' + (i + 1) + '</text>';
+  });
+  return s + "</svg>";
+}
+function dessinerBilan(zone){
+  zone.innerHTML = "";
+  var r = analyse();
+  if (!r.N && !r.b.ignores){ zone.hidden = true; return; }
+  zone.hidden = false;
+  var c = h("div", { "class":"a-bilan" });
+  c.appendChild(h("h4", null, "Bilan du mode exercice"));
+  var p = h("p"); p.textContent = "Depuis le " + dateCourte(r.b.debut) + " : " + r.N + " essai" + (r.N > 1 ? "s" : "") +
+    " · " + r.b.ignores + " appui" + (r.b.ignores > 1 ? "s" : "") + " pendant les animations (ignorés)";
+  c.appendChild(p);
+  if (r.N){
+    c.appendChild(h("h5", null, "Boutons choisis"));
+    barres(c, r.boutons.map(function(o){ return { nom:o.k, n:o.n }; }), r.N);
+    c.appendChild(h("h5", null, "Endroits touchés"));
+    var svg = planSVG(r); if (svg) c.appendChild(h("div", null, svg));
+    barres(c, r.places.slice().sort(function(a, b){ return a.k - b.k; }).map(function(o){ return { nom:"Place " + o.k, n:o.n }; }), r.N);
+    var info = h("p", { "class":"a-suite" });
+    info.textContent = "Au hasard : environ " + pc(1, r.nPlaces) + " pour chaque bouton et chaque place." +
+      (r.N > 1 ? " Même bouton qu'à l'essai d'avant : " + r.memeB + "/" + (r.N - 1) + " · même endroit : " + r.memeP + "/" + (r.N - 1) + "." : "");
+    c.appendChild(info);
+    var lec = h("p", { "class":"a-lecture" }); lec.textContent = r.lecture + " À confirmer par l'observation."; c.appendChild(lec);
+    var suite = h("p", { "class":"a-suite" });
+    var der = r.b.essais.slice(-15);
+    suite.textContent = "Derniers essais : " + der.map(function(e){ return e.b + " (" + e.p + ")"; }).join(" → ");
+    c.appendChild(suite);
+  }
+  var bt = h("div", { "class":"a-boutons" });
+  var copier = h("button", { "class":"a-bt", type:"button" }, "Copier le bilan");
+  copier.addEventListener("click", function(){
+    var t = texteBilan(), ok = function(){ copier.textContent = "Copié ✓"; setTimeout(function(){ copier.textContent = "Copier le bilan"; }, 2000); };
+    var secours = function(){
+      var ta = h("textarea", { "data-arcadia-ui":"", style:"position:fixed;left:-9999px;top:0" }); ta.value = t;
+      document.body.appendChild(ta); ta.select(); var r2 = false; try{ r2 = document.execCommand("copy"); }catch(e){} ta.remove();
+      if (r2) ok(); else copier.textContent = "Copie impossible ici";
+    };
+    try{ navigator.clipboard.writeText(t).then(ok, secours); }catch(e){ secours(); }
+  });
+  var eff = h("button", { "class":"a-bt", type:"button" }, "Effacer le bilan"), sur = false;
+  eff.addEventListener("click", function(){
+    if (!sur){ sur = true; eff.textContent = "Sûr ? Touche encore"; setTimeout(function(){ sur = false; eff.textContent = "Effacer le bilan"; }, 3000); return; }
+    J.bilan = null; bilan(); sauver(); dessinerBilan(zone);
+  });
+  bt.append(copier, eff); c.appendChild(bt);
+  zone.appendChild(c);
+}
+function sectionExercice(s1){
+  caseDepliable(s1, "Mode exercice (choix volontaire)", "exercice", function(d){
+    d.appendChild(h("p", { "class":"a-aide" }, "Pendant une animation, les boutons sont grisés et les appuis ne comptent pas. " +
+      "À la fin, les boutons changent de place au hasard. On voit ainsi si l'enfant retrouve la stimulation qu'il préfère ou s'il appuie toujours au même endroit."));
+    d.appendChild(h("p", { "class":"a-aide" }, "Au clavier, la touche 1 déclenche le bouton à la 1re place, la touche 2 celui à la 2e place, etc."));
+  });
+  var zone = h("div"); s1.appendChild(zone);
+  dessinerBilan(zone);
+  /* La case se coche/décoche : on remet les boutons dans l'ordre si le mode s'arrête */
+  var inp = s1.querySelectorAll(".a-case input"); inp = inp[inp.length - 1];
+  if (inp) inp.addEventListener("change", function(){
+    if (inp.checked){ var b = bilan(); if (!b.essais.length){ b.debut = Date.now(); b.ignores = 0; sauver(); } }
+    else exoArreter();
+    dessinerBilan(zone);
+  });
+}
+
 function dessinerPanneau(){
   var p = ui.panneau = h("div", { id:"arcadia-panneau", "data-arcadia-ui":"" });
   var carte = h("div", { "class":"a-carte", role:"dialog", "aria-modal":"true", "aria-labelledby":"arcadia-titre" });
@@ -522,6 +801,7 @@ function dessinerPanneau(){
     }
     remplirMode();
   });
+  if (exoPropose()) sectionExercice(s1);
   carte.appendChild(s1);
 
   /* Ce jeu */
@@ -560,6 +840,14 @@ function dessinerPanneau(){
   f.focus({ preventScroll:true });
 }
 
+/* Mode exercice : noter un appui direct sur un bouton. Écouteur posé en dernier : s'il reçoit
+   l'appui, c'est qu'aucun filtre (appuis rapprochés, contacteur, blocage…) ne l'a arrêté. */
+addEventListener("pointerdown", function(e){
+  if (synth || !exoActif() || exo.verrou || dansUI(e.target)) return;
+  var el = cibles().filter(function(c){ return c === e.target || c.contains(e.target); })[0];
+  if (el){ exoNoter(el); balayage.relancer(); }
+}, { capture:true });
+
 /* ---------- API ---------- */
 A = window.Arcadia = {
   ouvert:false, enPause:false,
@@ -573,6 +861,12 @@ A = window.Arcadia = {
   ouvrir:function(){ ouvrir(); }, fermer:function(){ fermer(); },
   majPause:function(){ if (ui.pause) majPause(); },
   relancer:function(){ balayage.relancer(); },
+  /* Mode exercice : renvoie la liste dans l'ordre de mélange (inchangée hors mode exercice) ;
+     versEl(x) donne le bouton correspondant à un élément de la liste */
+  ordonner:function(liste, versEl){ return ordonner(liste, versEl); },
+  /* État du mode exercice (diagnostic) */
+  exercice:function(){ var b = bilan(); return { actif:exoActif(), verrou:exo.verrou, essais:b.essais.length, ignores:b.ignores,
+    ordre:ciblesTriees().map(nomCible), dernier:b.essais[b.essais.length - 1] || null }; },
   /* Ajoute une action à « Réinitialiser » (en plus de cfg.reinitialiser) */
   surReinit:function(f){ if (typeof f === "function") reinits.push(f); }
 };
