@@ -37,12 +37,21 @@
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 20px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
   #toast.show{opacity:1}
   details summary{cursor:pointer;font-weight:600}
+  .jeuPub{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;border-radius:10px;background:var(--bg);font-size:15px;flex-wrap:wrap}
+  .listePub{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:6px}
+  @media (max-width:520px){ .listePub{grid-template-columns:1fr} }
+  .seg{display:flex;border-radius:10px;overflow:hidden;box-shadow:0 0 0 1.5px var(--line) inset;flex:none}
+  .seg button{border:0;background:#fff;font:inherit;font-size:14px;font-weight:600;padding:7px 10px;cursor:pointer;color:var(--muted)}
+  .seg button.on[data-m="invisible"]{background:#5e6472;color:#fff}
+  .seg button.on[data-m="limite"]{background:#f4a261;color:#22283a}
+  .seg button.on[data-m="libre"]{background:var(--ok);color:#fff}
+  input[type=number]{font:inherit;font-size:17px;padding:9px 11px;border-radius:12px;border:1.5px solid var(--line);width:90px}
 </style>
 </head>
 <body>
 <main>
-  <h1>🔑 Codes de test</h1>
-  <p class="aide">Chaque code de test n'ouvre qu'une partie de la collection. Tu choisis les jeux, tu donnes le code au lieu qui teste. Si tu ajoutes ou retires un jeu, les tablettes déjà activées se mettent à jour toutes seules à leur prochaine connexion. Si tu supprimes le code, les jeux de la collection disparaissent de ces tablettes.</p>
+  <h1>🔑 Codes de test et accès libre</h1>
+  <p class="aide">L'accès libre choisit les jeux que tout le monde voit dans la ludothèque, sans code. Chaque code de test n'ouvre qu'une partie de la collection. Tu choisis les jeux, tu donnes le code au lieu qui teste. Si tu ajoutes ou retires un jeu, les tablettes déjà activées se mettent à jour toutes seules à leur prochaine connexion. Si tu supprimes le code, les jeux de la collection disparaissent de ces tablettes.</p>
 
   <!-- 1. Déverrouillage -->
   <section id="vueCode" class="carte">
@@ -56,7 +65,12 @@
 
   <!-- 2. Liste des codes -->
   <section id="vueListe" hidden>
-    <div class="modif" id="modif" hidden>⚠️ Des changements ne sont pas encore publiés. <button class="btn ok" id="publier1">Publier</button></div>
+    <div class="modif" id="modif" hidden><span id="modifTexte">⚠️ Des changements ne sont pas encore publiés.</span> <button class="btn ok" id="publier1">Publier</button></div>
+    <h2>🌍 Accès libre (sans code)</h2>
+    <div class="carte liste-code">
+      <div><div class="nom" id="resumePub1"></div><small id="resumePub2"></small></div>
+      <button class="btn" id="btnPublic">✏️ Choisir les jeux</button>
+    </div>
     <div class="row" style="justify-content:space-between">
       <h2>Codes existants</h2>
       <button class="btn primary" id="nouveau">＋ Nouveau code</button>
@@ -97,6 +111,26 @@
       <button class="btn primary" id="valider">Valider</button>
     </div>
   </section>
+
+  <!-- 4. Accès libre -->
+  <section id="vuePublic" hidden>
+    <h2>🌍 Accès libre (sans code)</h2>
+    <p class="aide">Pour chaque jeu : <b>Invisible</b> = seulement avec un code ; <b>Limité</b> = tout le monde peut y jouer, mais au bout de la durée choisie le jeu se grise et se bloque (il faut le fermer, 3 appuis sur la croix, puis le relancer) ; <b>Libre</b> = tout le monde, sans limite.<br>
+    ⚠️ Les jeux limités ou libres sont publiés <b>sans chiffrement</b> : une personne très débrouillarde pourrait les copier. Les jeux invisibles restent chiffrés.</p>
+    <div class="carte row">
+      <label for="duree" style="margin:0">Durée des jeux limités</label>
+      <input type="number" id="duree" min="1" max="60" step="1" value="2"> <span>minutes</span>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:12px 0">Jeux <small id="comptePub" style="color:var(--muted);font-weight:500"></small></h2>
+      <button class="btn" id="toutInvisible">Tout remettre en invisible</button>
+    </div>
+    <div id="choixPublic"></div>
+    <div class="barre">
+      <button class="btn" id="annulerPub">Annuler</button>
+      <button class="btn primary" id="validerPub">Valider</button>
+    </div>
+  </section>
 </main>
 <div id="toast"></div>
 
@@ -126,6 +160,17 @@ async function lire(chemin, json){ const r=await fetch(COLL+chemin+"?t="+Date.no
 
 /* ---------- État ---------- */
 let infoMaitre, cleJeuxBrute, cleJeux, catalogue, acces, codes = [], modifie = false, enEdition = null;
+/* Accès libre : {duree (secondes), modes:{id: "libre"|"limite"}} — le reste est invisible */
+const PUB = "../public/";
+let publicEtat = {duree:120, modes:{}}, modifiePublic = false;
+async function lirePublic(){
+  try{
+    const r = await fetch(PUB+"catalogue.json?t="+Date.now(), {cache:"no-store"});
+    if (r.status===404) return null;
+    if (!r.ok) throw new Error("HTTP "+r.status);
+    return r.json();
+  }catch(e){ if (e.message && e.message.startsWith("HTTP")) throw e; return null; }
+}
 
 $("maitre").addEventListener("keydown", e=>{ if(e.key==="Enter") $("ouvrir").click(); });
 $("ouvrir").onclick = async ()=>{
@@ -147,6 +192,15 @@ $("ouvrir").onclick = async ()=>{
       const l = JSON.parse(dec.decode(await dechiffrer(kc, c.liste)));
       codes.push({id:c.id, tag:c.tag, cle:c.cle, nom:a.nom, code:a.code, kcBrute:a.kc, jeux:l.jeux||[]});
     }
+    // État actuel de l'accès libre (ce qui est publié)
+    const pub = await lirePublic();
+    publicEtat = {duree: (pub && Number(pub.duree)) || 120, modes:{}};
+    if (pub) for (const e of pub.jeux||[]){
+      const c = catalogue.jeux.find(j=>j.id===e.id);
+      if (!c){ modifiePublic = true; continue; }                       // jeu retiré de la collection
+      publicEtat.modes[e.id] = e.mode==="limite" ? "limite" : "libre";
+      if (c.empreinte!==e.empreinte) modifiePublic = true;              // nouvelle version à republier
+    }
     $("maitre").value="";
     $("vueCode").hidden=true; $("vueListe").hidden=false;
     try{ $("jeton").value = localStorage.getItem("ludo-jeton-github") || ""; }catch(e){}
@@ -159,7 +213,13 @@ $("ouvrir").onclick = async ()=>{
 
 const nomJeu = (id)=> (catalogue.jeux.find(j=>j.id===id)||{}).nom;
 function afficherListe(){
-  $("modif").hidden = !modifie;
+  $("modif").hidden = !(modifie || modifiePublic);
+  const lib = Object.keys(publicEtat.modes).filter(id=>publicEtat.modes[id]==="libre" && nomJeu(id));
+  const lim = Object.keys(publicEtat.modes).filter(id=>publicEtat.modes[id]==="limite" && nomJeu(id));
+  $("resumePub1").textContent = `${lib.length} libre${lib.length>1?"s":""} · ${lim.length} limité${lim.length>1?"s":""} (${String(Math.round(publicEtat.duree/6)/10).replace(".",",")} min)`;
+  $("resumePub2").textContent = (lib.length||lim.length)
+    ? [lib.length?"Libres : "+lib.map(nomJeu).join(", "):"", lim.length?"Limités : "+lim.map(nomJeu).join(", "):""].filter(Boolean).join(" — ")
+    : "Aucun jeu en accès libre : sans code, la ludothèque est vide.";
   const box=$("codes"); box.innerHTML="";
   if (!codes.length){ box.innerHTML=`<p class="aide">Aucun code de test pour l'instant.</p>`; return; }
   for (const c of codes){
@@ -248,7 +308,95 @@ $("valider").onclick=async ()=>{
   $("valider").disabled=false;
 };
 
-/* ---------- Publication ---------- */
+/* ---------- Accès libre ---------- */
+let modesEdit = {};
+function ouvrirPublic(){
+  modesEdit = Object.assign({}, publicEtat.modes);
+  $("duree").value = Math.round(publicEtat.duree/60*10)/10;
+  const box=$("choixPublic"); box.innerHTML="";
+  const cats=[...catalogue.categories]; catalogue.jeux.forEach(j=>{ if(!cats.includes(j.categorie)) cats.push(j.categorie); });
+  for (const cat of cats){
+    const liste=catalogue.jeux.filter(j=>j.categorie===cat); if(!liste.length) continue;
+    const h=document.createElement("div"); h.className="cat"; h.textContent=cat||"Sans catégorie";
+    const g=document.createElement("div"); g.className="listePub";
+    for (const j of liste){
+      const d=document.createElement("div"); d.className="jeuPub";
+      d.innerHTML=`<span></span><div class="seg"><button data-m="invisible">Invisible</button><button data-m="limite">Limité</button><button data-m="libre">Libre</button></div>`;
+      d.firstChild.textContent=(j.emoji?j.emoji+" ":"")+j.nom;
+      const btns=[...d.querySelectorAll("button")];
+      const maj=()=>btns.forEach(b=>b.classList.toggle("on", b.dataset.m===(modesEdit[j.id]||"invisible")));
+      btns.forEach(b=>b.onclick=()=>{ if(b.dataset.m==="invisible") delete modesEdit[j.id]; else modesEdit[j.id]=b.dataset.m; maj(); compterPub(); });
+      maj(); g.appendChild(d);
+    }
+    box.append(h,g);
+  }
+  compterPub();
+  $("vueListe").hidden=true; $("vuePublic").hidden=false; scrollTo(0,0);
+}
+function compterPub(){
+  const v=Object.values(modesEdit);
+  $("comptePub").textContent=`(${v.filter(m=>m==="libre").length} libres, ${v.filter(m=>m==="limite").length} limités, sur ${catalogue.jeux.length})`;
+}
+$("btnPublic").onclick=ouvrirPublic;
+$("toutInvisible").onclick=()=>{ modesEdit={}; $("choixPublic").querySelectorAll(".seg button").forEach(b=>b.classList.toggle("on", b.dataset.m==="invisible")); compterPub(); };
+$("annulerPub").onclick=()=>{ $("vuePublic").hidden=true; $("vueListe").hidden=false; };
+$("validerPub").onclick=()=>{
+  const m=Number(String($("duree").value).replace(",","."));
+  if (!(m>=0.5 && m<=60)){ alert("Choisis une durée entre 1 et 60 minutes."); return; }
+  const duree=Math.round(m*60);
+  const avant=JSON.stringify(publicEtat);
+  publicEtat={duree, modes:Object.assign({}, modesEdit)};
+  if (JSON.stringify(publicEtat)!==avant) modifiePublic=true;
+  $("vuePublic").hidden=true; $("vueListe").hidden=false; afficherListe();
+  if (modifiePublic) toast("Enregistré. Pense à publier.");
+};
+
+/* ---------- Publication ----------
+   Avec un jeton : tout part sur GitHub en un seul envoi (codes de test + accès libre).
+   Les jeux en accès libre sont déchiffrés ici, puis déposés dans public/ (compressés, non chiffrés). */
+const API = `https://api.github.com/repos/${DEPOT}`;
+async function gh(jeton, chemin, opts={}){
+  const r = await fetch(API+chemin, Object.assign({cache:"no-store"}, opts, {headers:{Authorization:"Bearer "+jeton, Accept:"application/vnd.github+json", ...(opts.body?{"Content-Type":"application/json"}:{})}}));
+  if (!r.ok) throw new Error(r.status===401||r.status===403 ? "GitHub refuse le jeton ("+r.status+"). Vérifie qu'il a la permission Contents : Read and write sur ludotheque." : "Publication refusée par GitHub ("+r.status+")");
+  return r.json();
+}
+async function publierGit(jeton, etat){
+  etat("Préparation…");
+  const ref = await gh(jeton, `/git/ref/heads/${BRANCHE}`);
+  const commit = await gh(jeton, `/git/commits/${ref.object.sha}`);
+  const arbre = await gh(jeton, `/git/trees/${commit.tree.sha}?recursive=1`);
+  const existants = new Set(arbre.tree.filter(t=>t.type==="blob").map(t=>t.path));
+  const entrees = [], quoi = [];
+  if (modifie){ entrees.push({path:CHEMIN, mode:"100644", type:"blob", content: await fichierAcces()}); quoi.push("codes de test"); }
+  if (modifiePublic){
+    quoi.push("accès libre");
+    const choisis = catalogue.jeux.filter(e=>publicEtat.modes[e.id]==="libre"||publicEtat.modes[e.id]==="limite");
+    const cats = catalogue.categories.filter(c=>choisis.some(e=>e.categorie===c));
+    const cat = {v:1, version:Date.now(), duree:publicEtat.duree, categories:cats, jeux:[]};
+    const garder = new Set(["public/catalogue.json"]);
+    let n=0;
+    for (const e of choisis){
+      n++;
+      const fichier = `j/${e.id}-${e.empreinte}.gz`, chemin = "public/"+fichier;
+      garder.add(chemin);
+      if (!existants.has(chemin)){
+        etat(`Envoi des jeux en accès libre… ${n}/${choisis.length} (${e.nom})`);
+        const gz = await dechiffrer(cleJeux, await lire(e.fichier));   // le jeu reste compressé
+        const blob = await gh(jeton, "/git/blobs", {method:"POST", body:JSON.stringify({content:b64(gz), encoding:"base64"})});
+        entrees.push({path:chemin, mode:"100644", type:"blob", sha:blob.sha});
+      }
+      cat.jeux.push({id:e.id, nom:e.nom, emoji:e.emoji, couleur:e.couleur, categorie:e.categorie, internet:!!e.internet,
+                     miniature:e.miniature||null, mode:publicEtat.modes[e.id], fichier, empreinte:e.empreinte});
+    }
+    entrees.push({path:"public/catalogue.json", mode:"100644", type:"blob", content:JSON.stringify(cat)+"\n"});
+    for (const p of existants) if (p.startsWith("public/") && !garder.has(p)) entrees.push({path:p, mode:"100644", type:"blob", sha:null});
+  }
+  if (!entrees.length) return;
+  etat("Publication…");
+  const nouvelArbre = await gh(jeton, "/git/trees", {method:"POST", body:JSON.stringify({base_tree:commit.tree.sha, tree:entrees})});
+  const c = await gh(jeton, "/git/commits", {method:"POST", body:JSON.stringify({message:"Mise à jour : "+quoi.join(" et "), tree:nouvelArbre.sha, parents:[ref.object.sha]})});
+  await gh(jeton, `/git/refs/heads/${BRANCHE}`, {method:"PATCH", body:JSON.stringify({sha:c.sha})});
+}
 async function fichierAcces(){
   const out={v:1, sel:acces.sel, iterations:acces.iterations, codes:[]};
   for (const c of codes){
@@ -262,26 +410,31 @@ async function fichierAcces(){
 async function publier(){
   const contenu = await fichierAcces();
   let jeton=""; try{ jeton=localStorage.getItem("ludo-jeton-github")||""; }catch(e){}
-  if (!jeton){
+  if (!jeton && modifiePublic){
+    $("detailsGithub").open=true; $("detailsGithub").scrollIntoView({behavior:"smooth"});
+    alert("Pour publier l'accès libre, il faut un jeton GitHub : colle-le dans « Publication sur GitHub », en bas de la page, puis appuie sur Garder et à nouveau sur Publier.");
+    return;
+  }
+  if (jeton){
+    const texte=$("modifTexte"), avant=texte.textContent;
+    try{ await publierGit(jeton, m=>{ texte.textContent="⏳ "+m; }); }
+    finally{ texte.textContent=avant; }
+    modifie=false; modifiePublic=false; afficherListe();
+    toast("Publié ! En ligne d'ici une à deux minutes.");
+    return;
+  }
+  {
     const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([contenu],{type:"application/json"})); a.download="acces.json";
     document.body.appendChild(a); a.click(); a.remove();
     alert("Le fichier acces.json est téléchargé.\n\nDépose-le dans le dossier « collection » du dépôt GitHub (la page va s'ouvrir), puis valide avec « Commit changes ».");
     open(`https://github.com/${DEPOT}/upload/${BRANCHE}/collection`, "_blank");
     modifie=false; afficherListe(); return;
   }
-  const api=`https://api.github.com/repos/${DEPOT}/contents/${CHEMIN}`;
-  const h={Authorization:"Bearer "+jeton, Accept:"application/vnd.github+json"};
-  let sha; const r0=await fetch(api+"?ref="+BRANCHE+"&t="+Date.now(),{headers:h, cache:"no-store"});
-  if (r0.ok) sha=(await r0.json()).sha; else if (r0.status!==404) throw new Error("GitHub refuse le jeton ("+r0.status+")");
-  const r=await fetch(api,{method:"PUT", headers:h, body:JSON.stringify({message:"Codes de test : mise à jour", content:btoa(contenu), branch:BRANCHE, ...(sha?{sha}:{})})});
-  if (!r.ok) throw new Error("Publication refusée par GitHub ("+r.status+")");
-  modifie=false; afficherListe();
-  toast("Publié ! En ligne d'ici une à deux minutes.");
 }
 $("publier1").onclick=async ()=>{ const b=$("publier1"); b.disabled=true; try{ await publier(); }catch(e){ alert(e.message); } b.disabled=false; };
 $("garderJeton").onclick=()=>{ try{ localStorage.setItem("ludo-jeton-github",$("jeton").value.trim()); toast("Jeton gardé sur cet appareil"); }catch(e){ toast("Impossible de garder le jeton ici"); } };
 $("oublierJeton").onclick=()=>{ try{ localStorage.removeItem("ludo-jeton-github"); }catch(e){} $("jeton").value=""; toast("Jeton oublié"); };
-addEventListener("beforeunload", e=>{ if(modifie){ e.preventDefault(); e.returnValue=""; } });
+addEventListener("beforeunload", e=>{ if(modifie || modifiePublic){ e.preventDefault(); e.returnValue=""; } });
 </script>
 </body>
 </html>

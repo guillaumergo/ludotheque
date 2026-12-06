@@ -1,5 +1,5 @@
 // Garde la ludothèque disponible hors ligne une fois ouverte une première fois.
-const CACHE = "ludotheque-v5";
+const CACHE = "ludotheque-v6";
 const FICHIERS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./html2canvas.min.js"];
 
 self.addEventListener("install", (e) => {
@@ -21,6 +21,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   // Les jeux de la collection sont déjà gardés dans la ludothèque : pas de double copie
   if (new URL(req.url).pathname.includes("/collection/")) return;
+  // Les jeux en accès libre aussi (seul public/catalogue.json passe par la copie)
+  if (new URL(req.url).pathname.includes("/public/j/")) return;
   e.respondWith(
     caches.open(CACHE).then(async (c) => {
       const enCache = await c.match(req, { ignoreSearch: true });

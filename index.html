@@ -84,6 +84,13 @@
   .section small{font-size:14px;color:var(--muted);font-weight:500}
   .groupe{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px}
   #grid.sections{display:block}
+  .tile .lim{position:absolute;top:10px;right:10px;background:#ffd166;border-radius:999px;padding:3px 8px;font-size:13px;color:var(--ink);z-index:1;font-weight:700}
+  body.edit .tile .lim{display:none}
+  #fin{position:absolute;inset:0;background:rgba(70,70,70,.6);display:none;align-items:center;justify-content:center;z-index:1;padding:20px}
+  #fin.open{display:flex}
+  #fin div{background:#fff;color:var(--ink);border-radius:22px;padding:22px 26px;max-width:460px;text-align:center;font-size:19px;line-height:1.45}
+  #fin b{display:block;font-size:26px;margin-bottom:8px}
+  #lecteur.gele iframe{filter:grayscale(1) brightness(.75)}
   .tile .net{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.95);border-radius:999px;padding:3px 8px;font-size:13px;color:var(--ink);z-index:1}
   progress{width:100%;height:14px;margin-top:14px;accent-color:var(--accent)}
   #codeInput{font-size:24px;letter-spacing:3px;text-align:center;text-transform:uppercase}
@@ -187,6 +194,7 @@
 
 <div id="lecteur">
   <iframe id="cadre" allow="fullscreen; autoplay; camera; microphone; gamepad; screen-wake-lock" allowfullscreen></iframe>
+  <div id="fin" tabindex="-1"><div><b>⏱️ Fin de l'essai</b><span id="finTexte"></span></div></div>
   <button id="quitter" aria-label="Toucher 3 fois pour quitter"><span>✕</span></button>
   <div id="quitterPoints" aria-hidden="true"><i></i><i></i><i></i></div>
   <div id="astuce">Touche 3 fois pour quitter</div>
@@ -289,10 +297,17 @@ function ecrireTitre(v){ try{ localStorage.setItem("ludo-titre",v); }catch(e){} 
 
 /* ---------- Affichage ---------- */
 let ordreCategories = [];   // ordre des catégories de la collection
-const visibles = ()=> jeux.filter(j=>!j.masque);
+let ordrePublic = [];       // ordre des catégories de l'accès libre (quand il n'y a pas de code)
+/* Un jeu en accès libre n'est pas montré si la collection (code) contient déjà ce jeu. */
+const visibles = ()=>{
+  const dansColl = new Set(jeux.filter(j=>j.coll).map(j=>j.id.slice(2)));
+  return jeux.filter(j=>!j.masque && !(j.pub && dansColl.has(j.id.slice(2))));
+};
+const estLimite = (j)=> !!(j.pub && j.pub.mode==="limite");
+const minutes = (s)=>{ const m=Math.round(s/60*10)/10; return (m+"").replace(".",",")+" min"; };
 function dossiers(){
   const ds=[...new Set(visibles().map(j=>j.dossier).filter(Boolean))];
-  const rang=d=>{ const i=ordreCategories.indexOf(d); return i<0?999:i; };
+  const rang=d=>{ const i=ordreCategories.indexOf(d); if(i>=0) return i; const k=ordrePublic.indexOf(d); return k<0?999:500+k; };
   return ds.sort((a,b)=> rang(a)-rang(b) || a.localeCompare(b,"fr"));
 }
 function tuile(j){
@@ -308,6 +323,7 @@ function tuile(j){
     }
     b.querySelector(".nom").textContent=j.nom;
     if (j.internet){ const n=document.createElement("span"); n.className="net"; n.textContent="🌐 internet"; b.appendChild(n); }
+    if (estLimite(j)){ const n=document.createElement("span"); n.className="lim"; n.textContent="⏱️ "+minutes(j.pub.duree); b.appendChild(n); }
     b.onclick=()=> modeEdition ? ouvrirEdition(j) : jouer(j);
     return b;
 }
@@ -444,7 +460,9 @@ $("dCapture").onclick = async ()=>{
 };
 function ouvrirEdition(j){
   edite=j; couleurChoisie=j.couleur; miniEdit=j.miniature||null; miniAutoEdit=!!j.miniAuto; majApercu();
-  $("dSupprimer").textContent = j.coll ? "🙈 Masquer" : "🗑️";
+  $("dSupprimer").textContent = (j.coll||j.pub) ? "🙈 Masquer" : "🗑️";
+  // Jeux en accès libre : pas de téléchargement du fichier (il contournerait la limite de temps)
+  $("dTelecharger").hidden = !!j.pub; $("dRemplacer").hidden = !!j.pub;
   $("fNom").value=j.nom; $("fEmo").value=j.emoji; $("fDossier").value=j.dossier||"";
   $("emoChoix").innerHTML="";
   EMOJIS.forEach(e=>{ const b=document.createElement("button"); b.type="button"; b.textContent=e;
@@ -470,7 +488,7 @@ $("dOk").onclick = async ()=>{
   await enregistrer(edite); $("dlg").close(); afficher();
 };
 $("dSupprimer").onclick = async ()=>{
-  if (edite.coll){
+  if (edite.coll || edite.pub){
     if (!confirm(`Masquer « ${edite.nom} » ?\n\nTu pourras le réafficher avec le menu ⋯.`)) return;
     edite.masque = true; await enregistrer(edite);
     $("dlg").close(); afficher(); toast("Jeu masqué"); return;
@@ -578,8 +596,41 @@ try{
   document.addEventListener("wheel",function(e){if(e.ctrlKey)e.preventDefault();},{passive:false});
   document.addEventListener("dblclick",function(e){e.preventDefault();},{passive:false});
 }catch(e){}})();<\/script>`;
-function versionJeu(html){
-  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m=>m+SCRIPT_JEU) : SCRIPT_JEU+html;
+/* Jeux limités dans le temps : à la fin de l'essai, la ludothèque envoie « ludo-geler » ;
+   le jeu s'arrête (sons, animations, minuteries) et n'écoute plus aucun appui ni touche. */
+const SCRIPT_LIMITE = `<script>(function(){try{
+  var ctxs=[],medias=[],ints=[],gele=false;
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(AC){var F=function(a){var c=a===undefined?new AC():new AC(a);ctxs.push(c);return c;};F.prototype=AC.prototype;
+    window.AudioContext=F;if(window.webkitAudioContext)window.webkitAudioContext=F;}
+  var mp=HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play=function(){if(gele)return Promise.resolve();medias.push(this);return mp.apply(this,arguments);};
+  var si=window.setInterval;window.setInterval=function(){var id=si.apply(window,arguments);ints.push(id);return id;};
+  window.addEventListener("message",function(e){
+    if(e.data!=="ludo-geler"||e.source!==parent||gele)return; gele=true;
+    ctxs.forEach(function(c){try{c.suspend();}catch(x){}});
+    medias.concat([].slice.call(document.querySelectorAll("audio,video"))).forEach(function(m){try{m.pause();}catch(x){}});
+    try{if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak=function(){};}}catch(x){}
+    ints.forEach(function(i){clearInterval(i);});
+    window.setInterval=function(){return 0;};window.setTimeout=function(){return 0;};
+    window.requestAnimationFrame=function(){return 0;};
+    var stop=function(ev){ev.stopImmediatePropagation();if(ev.cancelable)ev.preventDefault();};
+    ["keydown","keyup","keypress","pointerdown","pointerup","pointermove","mousedown","mouseup","mousemove","click","touchstart","touchend","touchmove","wheel","contextmenu"]
+      .forEach(function(t){window.addEventListener(t,stop,{capture:true,passive:false});});
+  });
+}catch(e){}})();<\/script>`;
+function versionJeu(html, limite){
+  const s = SCRIPT_JEU + (limite ? SCRIPT_LIMITE : "");
+  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m=>m+s) : s+html;
+}
+let minuterieEssai = 0;
+function finEssai(duree){
+  minuterieEssai = 0;
+  if (!$("lecteur").classList.contains("open")) return;
+  try{ $("cadre").contentWindow.postMessage("ludo-geler","*"); }catch(e){}
+  $("finTexte").textContent = `Les ${minutes(duree)} de jeu sont passées. Touche 3 fois la croix en haut à gauche, puis relance le jeu pour rejouer.`;
+  $("lecteur").classList.add("gele"); $("fin").classList.add("open");
+  try{ $("cadre").blur(); $("fin").focus(); }catch(e){}
 }
 function pleinEcranLecteur(){
   const el=$("lecteur");
@@ -592,15 +643,21 @@ async function jouer(j){
   enCours = "…";
   let html; try{ html = await lireHtml(j.id); }catch(e){}
   if (html==null){ enCours=null; return toast("Ce jeu n'est pas encore sur l'appareil : mets à jour la collection avec internet"); }
-  enCours = URL.createObjectURL(new Blob([versionJeu(html)],{type:"text/html"}));
+  const limite = estLimite(j);
+  enCours = URL.createObjectURL(new Blob([versionJeu(html, limite)],{type:"text/html"}));
   html = null;
   $("cadre").src = enCours;
+  $("lecteur").classList.remove("gele"); $("fin").classList.remove("open");
   $("lecteur").classList.add("open");
+  clearTimeout(minuterieEssai);
+  if (limite){ const d=j.pub.duree; minuterieEssai = setTimeout(()=>finEssai(d), d*1000); }
   pleinEcranLecteur();
   setTimeout(()=>{ try{ $("cadre").focus(); $("cadre").contentWindow.focus(); }catch(e){} },300);
 }
 function quitterJeu(){
+  clearTimeout(minuterieEssai); minuterieEssai=0;
   $("cadre").src="about:blank";
+  $("lecteur").classList.remove("gele"); $("fin").classList.remove("open");
   if (enCours && enCours!=="…"){ URL.revokeObjectURL(enCours); } enCours=null;
   $("lecteur").classList.remove("open");
   try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
@@ -640,7 +697,7 @@ function telecharger(blob, nom){
 $("btnMenu").onclick = (e)=>{ e.stopPropagation(); $("menuList").classList.toggle("open"); };
 addEventListener("click",()=> $("menuList").classList.remove("open"));
 $("btnExport").onclick = async ()=>{
-  const fiches = jeux.filter(j=>!j.coll);
+  const fiches = jeux.filter(j=>!j.coll && !j.pub);
   if(!fiches.length) return toast("Aucun jeu ajouté à la main à sauvegarder.");
   const perso = [];
   for (const j of fiches){ const html = await lireHtml(j.id); if (html!=null){ const c=Object.assign({},j,{html}); delete c.aHtml; perso.push(c); } }
@@ -840,6 +897,55 @@ $("btnDesactiver").onclick = async ()=>{
   await effacerReglage("cle"); await effacerReglage("acces"); await etatCollection(); afficher(); toast("Collection retirée de cet appareil");
 };
 
+/* ---------- Accès libre (jeux ouverts à tous, sans code) ----------
+   Choisis dans outils/acces.html : « libre » (sans limite) ou « limité » (le jeu se bloque au bout
+   de la durée choisie). Ces jeux sont publiés non chiffrés dans public/ et gardés sur l'appareil. */
+const DOSSIER_PUB = "public/";
+let majPubEnCours = false;
+async function majPublic(){
+  if (majPubEnCours) return; majPubEnCours = true;
+  try{
+    let cat;
+    try{
+      const r = await fetch(DOSSIER_PUB+"catalogue.json",{cache:"no-store"});
+      if (r.status===404) cat = {jeux:[]}; else if (!r.ok) return; else cat = await r.json();
+    }catch(e){ return; }   // pas d'internet : on garde ce qui est déjà sur l'appareil
+    const liste = Array.isArray(cat.jeux) ? cat.jeux : [];
+    ordrePublic = cat.categories || [];
+    try{ await ecrireReglage("categoriesPub", ordrePublic); }catch(e){}
+    const parId = new Map(jeux.filter(j=>j.pub).map(j=>[j.id,j]));
+    let change = false;
+    for (const e of liste){
+      const id = "p:"+e.id, ancien = parId.get(id);
+      const meta = {nom:e.nom, emoji:e.emoji, couleur:e.couleur, dossier:e.categorie||"", miniature:e.miniature||null};
+      const pub = {mode:e.mode==="limite"?"limite":"libre", duree:Number(e.duree||cat.duree)||120, empreinte:e.empreinte, meta};
+      if (ancien && ancien.pub.empreinte===e.empreinte && ancien.aHtml){
+        // même version du jeu : seuls le nom, l'image, le mode ou la durée ont pu changer
+        const avant = ancien.pub.meta||{}; let c = false;
+        for (const k in meta){ if (JSON.stringify(meta[k])!==JSON.stringify(avant[k])){ c=true; if (ancien[k]===avant[k]) ancien[k]=meta[k]; } }
+        if (c || ancien.pub.mode!==pub.mode || ancien.pub.duree!==pub.duree){ ancien.pub = pub; await enregistrer(ancien); change = true; }
+        continue;
+      }
+      let html;
+      try{
+        const r = await fetch(DOSSIER_PUB+e.fichier, {cache:"no-store"});
+        if (!r.ok) continue;
+        html = await degzip(await r.arrayBuffer());
+      }catch(err){ continue; }
+      let j = ancien;
+      if (j){ const avant=j.pub.meta||{}; for (const k in meta){ if (j[k]===avant[k]) j[k]=meta[k]; } }
+      else { j = Object.assign({id, ordre:liste.indexOf(e), ajout:Date.now()}, meta); jeux.push(j); }
+      j.html = html; j.internet = !!e.internet; j.miniAuto = false; j.miniTente = true; j.pub = pub;
+      await enregistrer(j); change = true;
+    }
+    // Jeux remis en « invisible » : retirés de l'appareil
+    const ids = new Set(liste.map(e=>"p:"+e.id));
+    for (const j of jeux.filter(j=>j.pub && !ids.has(j.id))){ await supprimer(j.id); change = true; }
+    jeux = jeux.filter(j=>!j.pub || ids.has(j.id));
+    if (change) afficher();
+  }finally{ majPubEnCours = false; }
+}
+
 /* ---------- Démarrage ---------- */
 (async function(){
   dbPromise = ouvrirDB();
@@ -851,8 +957,10 @@ $("btnDesactiver").onclick = async ()=>{
     b.innerHTML="⚠️ Ce navigateur ne permet pas d'enregistrer des jeux quand la ludothèque est ouverte de cette façon. Ouvre-la plutôt depuis son adresse web (version installée), elle fonctionnera ensuite hors ligne.";
   }
   try{ ordreCategories = (await lireReglage("categories")) || []; }catch(e){}
+  try{ ordrePublic = (await lireReglage("categoriesPub")) || []; }catch(e){}
   afficher();
   if (stockageOK) etatCollection().then(actif=>{ if(actif && navigator.onLine) majCollection(true); });
+  if (stockageOK && navigator.onLine) majPublic();
   // Jeux déjà présents sans miniature : on les photographie une fois, tranquillement
   setTimeout(()=> jeux.filter(j=>!j.miniature && !j.miniTente).forEach(demanderMiniature), 1500);
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
