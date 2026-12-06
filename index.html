@@ -642,6 +642,16 @@ async function jouer(j){
   if (enCours) return;
   enCours = "…";
   let html; try{ html = await lireHtml(j.id); }catch(e){}
+  if (html==null && j.pub){
+    // Jeu en accès libre ouvert pour la première fois : on le télécharge et on le garde
+    toast("Chargement du jeu…");
+    try{
+      const r = await fetch(DOSSIER_PUB+j.pub.fichier, {cache:"no-store"});
+      if (!r.ok) throw new Error("HTTP "+r.status);
+      html = await degzip(await r.arrayBuffer());
+      j.html = html; await enregistrer(j);
+    }catch(e){ html = null; enCours=null; return toast("Il faut internet pour ouvrir ce jeu la première fois."); }
+  }
   if (html==null){ enCours=null; return toast("Ce jeu n'est pas encore sur l'appareil : mets à jour la collection avec internet"); }
   const limite = estLimite(j);
   enCours = URL.createObjectURL(new Blob([versionJeu(html, limite)],{type:"text/html"}));
@@ -918,24 +928,21 @@ async function majPublic(){
     for (const e of liste){
       const id = "p:"+e.id, ancien = parId.get(id);
       const meta = {nom:e.nom, emoji:e.emoji, couleur:e.couleur, dossier:e.categorie||"", miniature:e.miniature||null};
-      const pub = {mode:e.mode==="limite"?"limite":"libre", duree:Number(e.duree||cat.duree)||120, empreinte:e.empreinte, meta};
-      if (ancien && ancien.pub.empreinte===e.empreinte && ancien.aHtml){
+      const pub = {mode:e.mode==="limite"?"limite":"libre", duree:Number(e.duree||cat.duree)||120, empreinte:e.empreinte, fichier:e.fichier, meta};
+      if (ancien && ancien.pub.empreinte===e.empreinte){
         // même version du jeu : seuls le nom, l'image, le mode ou la durée ont pu changer
         const avant = ancien.pub.meta||{}; let c = false;
         for (const k in meta){ if (JSON.stringify(meta[k])!==JSON.stringify(avant[k])){ c=true; if (ancien[k]===avant[k]) ancien[k]=meta[k]; } }
-        if (c || ancien.pub.mode!==pub.mode || ancien.pub.duree!==pub.duree){ ancien.pub = pub; await enregistrer(ancien); change = true; }
+        if (c || ancien.pub.mode!==pub.mode || ancien.pub.duree!==pub.duree || ancien.pub.fichier!==pub.fichier){ ancien.pub = pub; await enregistrer(ancien); change = true; }
         continue;
       }
-      let html;
-      try{
-        const r = await fetch(DOSSIER_PUB+e.fichier, {cache:"no-store"});
-        if (!r.ok) continue;
-        html = await degzip(await r.arrayBuffer());
-      }catch(err){ continue; }
+      // Nouveau jeu, ou nouvelle version : seule la fiche est gardée ; le jeu lui-même
+      // n'est téléchargé qu'à sa première ouverture (pas de gros téléchargement à l'arrivée).
       let j = ancien;
-      if (j){ const avant=j.pub.meta||{}; for (const k in meta){ if (j[k]===avant[k]) j[k]=meta[k]; } }
+      if (j){ const avant=j.pub.meta||{}; for (const k in meta){ if (j[k]===avant[k]) j[k]=meta[k]; }
+              try{ await req("readwrite", st=>st.delete(j.id), "html"); }catch(err){} }
       else { j = Object.assign({id, ordre:liste.indexOf(e), ajout:Date.now()}, meta); jeux.push(j); }
-      j.html = html; j.internet = !!e.internet; j.miniAuto = false; j.miniTente = true; j.pub = pub;
+      j.aHtml = false; j.internet = !!e.internet; j.miniAuto = false; j.miniTente = true; j.pub = pub;
       await enregistrer(j); change = true;
     }
     // Jeux remis en « invisible » : retirés de l'appareil
