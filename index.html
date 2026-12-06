@@ -39,7 +39,14 @@
         background:var(--c,#2f3e57);box-shadow:0 4px 0 rgba(0,0,0,.22)}
   .section .cat:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
   /* Logo ARCADIA à la place du titre */
-  #titre{display:flex;align-items:center}
+  #titre{display:flex;align-items:center;gap:14px;font-size:inherit;letter-spacing:0;min-width:0}
+  #titre .marque{display:flex;flex-direction:column;gap:2px;min-width:0;color:#1e3f86}
+  #titre .m-nom{font-size:clamp(17px,2.2vw,22px);font-weight:600;line-height:1.2}
+  #titre .m-nom b{font-size:1.3em;font-weight:800}
+  #titre em{font-style:normal;color:#d9480f;font-weight:800}
+  #titre .m-devise{font-style:italic;font-size:clamp(14px,1.7vw,17px);font-weight:500;color:#3d4a66}
+  #titre .m-mail{font-size:clamp(13px,1.5vw,15px);font-weight:500;color:#5b6475;user-select:text;-webkit-user-select:text}
+  @media (max-width:520px){ #titre{flex-basis:100%} }
   #titre img{height:clamp(56px,8vw,76px);width:auto;display:block;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.18)}
   #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px;max-width:1200px;margin:0 auto}
   .tile{position:relative;border:0;border-radius:26px;aspect-ratio:1/1;cursor:pointer;font:inherit;color:#fff;
@@ -133,7 +140,10 @@
 </head>
 <body>
 <header>
-  <h1 id="titre"><img src="commun/arcadia-logo.webp" alt="ARCADIA"></h1>
+  <h1 id="titre"><img src="commun/arcadia-logo.webp" alt=""><span class="marque">
+    <span class="m-nom"><b>Arc<em>A</em>di<em>A</em></b> : <em>A</em>nalyse · <em>A</em>ccompagnement · <em>A</em>ppui</span>
+    <span class="m-devise">arcadia, pour donner l'accès à tous</span>
+    <span class="m-mail">arcadia.asso.idf@gmail.com</span></span></h1>
   <button class="btn primary" id="btnAjout">＋ Ajouter des jeux</button>
   <button class="btn" id="btnEdit">✏️ Modifier</button>
   <div class="menu">
