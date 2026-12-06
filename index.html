@@ -21,17 +21,26 @@
        -webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) 16px 40px}
   header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:20px 0 12px;max-width:1200px;margin:0 auto}
   h1{font-size:clamp(26px,4vw,38px);margin:0;flex:1 1 auto;letter-spacing:-.5px}
-  body.edit h1{text-decoration:underline dotted;cursor:pointer}
   .btn{border:0;border-radius:14px;padding:12px 18px;font:inherit;font-weight:600;font-size:17px;cursor:pointer;
        background:var(--card);color:var(--ink);box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line) inset}
   .btn.primary{background:var(--accent);color:var(--accent-ink);box-shadow:none}
   .btn.danger{background:var(--danger);color:#fff;box-shadow:none}
   .btn:active{transform:scale(.97)}
   body.edit #btnEdit{background:#ffd166;box-shadow:none}
-  .chips{display:flex;gap:8px;flex-wrap:wrap;max-width:1200px;margin:4px auto 18px}
-  .chip{border:0;border-radius:999px;padding:9px 16px;font:inherit;font-size:16px;font-weight:600;cursor:pointer;
-        background:transparent;color:var(--muted);box-shadow:0 0 0 1.5px var(--line) inset}
-  .chip.on{background:var(--ink);color:#fff;box-shadow:none}
+  .chips{display:flex;gap:10px;flex-wrap:wrap;max-width:1200px;margin:6px auto 20px}
+  /* Catégories : de vrais boutons, chacun de sa couleur */
+  .chip{border:0;border-radius:14px;padding:12px 18px;min-height:50px;font:inherit;font-size:18px;font-weight:700;cursor:pointer;
+        background:var(--c,#2f3e57);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.22);transition:transform .08s,opacity .15s}
+  .chip:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+  .chips.choisi .chip{opacity:.55}
+  .chips.choisi .chip.on{opacity:1;outline:4px solid var(--ink);outline-offset:2px}
+  .chip:focus-visible{outline:4px solid #ffd166;outline-offset:2px}
+  .section .cat{border:0;border-radius:14px;padding:8px 16px;font:inherit;font-size:20px;font-weight:700;color:#fff;cursor:pointer;
+        background:var(--c,#2f3e57);box-shadow:0 4px 0 rgba(0,0,0,.22)}
+  .section .cat:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
+  /* Logo ARCADIA à la place du titre */
+  #titre{display:flex;align-items:center}
+  #titre img{height:clamp(56px,8vw,76px);width:auto;display:block;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.18)}
   #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px;max-width:1200px;margin:0 auto}
   .tile{position:relative;border:0;border-radius:26px;aspect-ratio:1/1;cursor:pointer;font:inherit;color:#fff;
         display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;
@@ -119,11 +128,12 @@
   #drop{position:fixed;inset:0;background:rgba(47,62,87,.85);color:#fff;font-size:28px;font-weight:700;display:none;
         align-items:center;justify-content:center;z-index:40;pointer-events:none}
   @media (max-width:520px){ #grid{grid-template-columns:repeat(2,1fr);gap:12px} .btn{font-size:15px;padding:10px 14px} }
+  @media (max-width:520px){ .chips{gap:8px} .chip{font-size:16px;padding:9px 13px;min-height:44px} }
 </style>
 </head>
 <body>
 <header>
-  <h1 id="titre">Ma ludothèque</h1>
+  <h1 id="titre"><img src="commun/arcadia-logo.webp" alt="ARCADIA"></h1>
   <button class="btn primary" id="btnAjout">＋ Ajouter des jeux</button>
   <button class="btn" id="btnEdit">✏️ Modifier</button>
   <div class="menu">
@@ -334,15 +344,25 @@ function tuile(j){
     b.onclick=()=> modeEdition ? ouvrirEdition(j) : jouer(j);
     return b;
 }
+/* Une couleur fixe par catégorie (lisible avec du texte blanc) */
+const COULEURS_CAT = ["#d9480f","#2b8a3e","#7048e8","#c2255c","#0b7285","#2f6fdb","#b35c00","#5c7f0e","#9c36b5","#087f5b","#a61e4d","#364fc7","#495057","#1864ab"];
+function couleurCat(d){
+  if (d==="Tous") return "#22283a";
+  if (!d) return "#495057";
+  const i = ordreCategories.indexOf(d), k = i>=0 ? i : ordrePublic.indexOf(d);
+  if (k>=0) return COULEURS_CAT[k % COULEURS_CAT.length];
+  let n=0; for (const c of d) n=(n*31+c.charCodeAt(0))>>>0; return COULEURS_CAT[n % COULEURS_CAT.length];
+}
 function afficher(){
-  $("titre").textContent = lireTitre();
-  document.title = lireTitre();
+  document.title = "ARCADIA – ludothèque";
   const ds = dossiers();
   if (filtre!=="Tous" && !ds.includes(filtre)) filtre="Tous";
   const chips = $("chips"); chips.innerHTML="";
   if (ds.length){
+    chips.classList.toggle("choisi", filtre!=="Tous");
     ["Tous",...ds].forEach(d=>{
       const b=document.createElement("button"); b.className="chip"+(d===filtre?" on":""); b.textContent=d;
+      b.style.setProperty("--c", couleurCat(d));
       b.onclick=()=>{filtre=d; afficher(); scrollTo(0,0);}; chips.appendChild(b);
     });
   }
@@ -357,8 +377,10 @@ function afficher(){
       const liste=visibles().filter(j=>(j.dossier||"")===d).sort(tri);
       if(!liste.length) return;
       const h=document.createElement("h2"); h.className="section";
-      h.innerHTML=`<span></span><small></small>`;
+      h.innerHTML=`<button class="cat" type="button"></button><small></small>`;
       h.firstChild.textContent = d || "Mes autres jeux";
+      h.firstChild.style.setProperty("--c", couleurCat(d));
+      if (d) h.firstChild.onclick=()=>{filtre=d; afficher(); scrollTo(0,0);};
       h.lastChild.textContent = liste.length+" jeu"+(liste.length>1?"x":"");
       const g=document.createElement("div"); g.className="groupe";
       liste.forEach(j=>g.appendChild(tuile(j)));
@@ -429,11 +451,7 @@ $("btnEdit").onclick = ()=>{
   $("btnEdit").textContent = modeEdition ? "✅ Terminé" : "✏️ Modifier";
   if (modeEdition) toast("Touche un jeu pour le modifier");
 };
-$("titre").onclick = ()=>{
-  if (!modeEdition) return;
-  const v = prompt("Nom de la ludothèque :", lireTitre());
-  if (v && v.trim()){ ecrireTitre(v.trim()); afficher(); }
-};
+
 
 let edite=null, couleurChoisie=null, miniEdit=null, miniAutoEdit=false;
 function majApercu(){
