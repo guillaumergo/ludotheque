@@ -78,7 +78,13 @@
   /* Lecteur */
   #lecteur{position:fixed;inset:0;background:#000;z-index:50;display:none}
   #lecteur.open{display:block}
-  #lecteur iframe{border:0;width:100%;height:100%;display:block;background:#fff}
+  #lecteur iframe{border:0;width:100%;height:calc(100% - 28px - env(safe-area-inset-bottom));display:block;background:#fff}
+  /* Signature ARCADIA, toujours lisible sous le jeu (le jeu est un peu moins haut) */
+  #signature{position:absolute;left:0;right:0;bottom:0;height:calc(28px + env(safe-area-inset-bottom));background:#000;color:#fff;
+             padding:0 12px env(safe-area-inset-bottom);display:flex;align-items:center;gap:10px;font-size:14px;letter-spacing:.02em;
+             white-space:nowrap;overflow:hidden;pointer-events:none;user-select:none}
+  #signature b{letter-spacing:.12em}
+  #signature span{opacity:.85}
   .section{max-width:1200px;margin:26px auto 12px;font-size:21px;display:flex;align-items:center;gap:10px}
   .section:first-child{margin-top:4px}
   .section small{font-size:14px;color:var(--muted);font-weight:500}
@@ -194,6 +200,7 @@
 
 <div id="lecteur">
   <iframe id="cadre" allow="fullscreen; autoplay; camera; microphone; gamepad; screen-wake-lock" allowfullscreen></iframe>
+  <div id="signature" aria-hidden="true"><b>ARCADIA</b><span>·</span><span>arcadia.asso.idf@gmail.com</span></div>
   <div id="fin" tabindex="-1"><div><b>⏱️ Fin de l'essai</b><span id="finTexte"></span></div></div>
   <button id="quitter" aria-label="Toucher 3 fois pour quitter"><span>✕</span></button>
   <div id="quitterPoints" aria-hidden="true"><i></i><i></i><i></i></div>

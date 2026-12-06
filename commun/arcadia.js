@@ -439,8 +439,15 @@ var CSS = '\
 #arcadia-panneau .a-carte{margin:0;gap:0;align-items:stretch;padding:0;background:#fbf8f1;color:#1d2a44;border-radius:22px;width:min(560px,100%);max-height:100%;overflow:auto;\
  box-shadow:0 20px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;border-top:8px solid #1e3f86}\
 #arcadia-panneau .a-carte>*{flex:none}\
-#arcadia-panneau .a-entete{display:flex;align-items:center;justify-content:flex-start;gap:14px;padding:16px 20px 10px;margin:0;min-height:0}\
-#arcadia-panneau .a-entete img{width:52px;height:52px;border-radius:50%;flex:none}\
+#arcadia-panneau .a-marque{display:flex;align-items:center;gap:14px;padding:16px 20px 12px;margin:0;background:#1e3f86;color:#fff}\
+#arcadia-panneau .a-marque img{width:58px;height:58px;border-radius:50%;flex:none;background:#fff}\
+#arcadia-panneau .a-marque p{margin:0;line-height:1.3}\
+#arcadia-panneau .a-marque .a-nom{font-size:18px;font-weight:600}\
+#arcadia-panneau .a-marque .a-nom b{font-size:22px;letter-spacing:.02em}\
+#arcadia-panneau .a-marque .a-nom em{font-style:normal;color:#f4b26b;font-weight:800}\
+#arcadia-panneau .a-marque .a-devise{font-style:italic;font-size:16px;color:#dfe7fb}\
+#arcadia-panneau .a-marque .a-mail{font-size:15px;color:#dfe7fb;user-select:text;-webkit-user-select:text}\
+#arcadia-panneau .a-entete{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;padding:12px 20px 8px;margin:0;min-height:0}\
 #arcadia-panneau h2{margin:0;font-size:24px;font-weight:700;line-height:1.1;color:#1e3f86}\
 #arcadia-panneau .a-entete p{margin:2px 0 0;font-size:16px;color:#5b6475}\
 #arcadia-panneau .a-section{margin:0;padding:10px 20px 14px;border-top:2px solid #ece4d3}\
@@ -740,8 +747,14 @@ function sectionExercice(s1){
 function dessinerPanneau(){
   var p = ui.panneau = h("div", { id:"arcadia-panneau", "data-arcadia-ui":"" });
   var carte = h("div", { "class":"a-carte", role:"dialog", "aria-modal":"true", "aria-labelledby":"arcadia-titre" });
+  /* En-tête ARCADIA (identité de l'association), puis le titre « Paramètres — jeu » */
+  carte.appendChild(h("div", { "class":"a-marque" },
+    '<img alt="" src="' + LOGO + '"><div>' +
+    '<p class="a-nom"><b>Arc<em>A</em>di<em>A</em></b> : <em>A</em>nalyse · <em>A</em>ccompagnement · <em>A</em>ppui</p>' +
+    '<p class="a-devise">arcadia, pour donner l\'accès à tous</p>' +
+    '<p class="a-mail">arcadia.asso.idf@gmail.com</p></div>'));
   carte.appendChild(h("div", { "class":"a-entete" },
-    '<img alt="" src="' + LOGO + '"><div><h2 id="arcadia-titre">Paramètres</h2><p></p></div>'));
+    '<h2 id="arcadia-titre">Paramètres</h2><p></p>'));
   carte.querySelector(".a-entete p").textContent = cfg.titre || document.title || "";
 
   /* Pour tous les jeux */
