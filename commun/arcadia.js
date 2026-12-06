@@ -439,6 +439,8 @@ var CSS = '\
 #arcadia-panneau .a-carte{margin:0;gap:0;align-items:stretch;padding:0;background:#fbf8f1;color:#1d2a44;border-radius:22px;width:min(560px,100%);max-height:100%;overflow:auto;\
  box-shadow:0 20px 60px rgba(0,0,0,.45);display:flex;flex-direction:column;border-top:8px solid #1e3f86}\
 #arcadia-panneau .a-carte>*{flex:none}\
+#arcadia-panneau [hidden]{display:none!important}\
+#arcadia-panneau h2,#arcadia-panneau h3,#arcadia-panneau h4,#arcadia-panneau h5,#arcadia-panneau p,#arcadia-panneau label{text-shadow:none;-webkit-text-stroke:0}\
 #arcadia-panneau .a-marque{display:flex;align-items:center;gap:14px;padding:16px 20px 12px;margin:0;background:#1e3f86;color:#fff}\
 #arcadia-panneau .a-marque img{width:58px;height:58px;border-radius:50%;flex:none;background:#fff}\
 #arcadia-panneau .a-marque p{margin:0;line-height:1.3}\
