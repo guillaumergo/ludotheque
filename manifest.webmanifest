@@ -1,7 +1,7 @@
 {
   "name": "Ma ludothèque",
   "short_name": "Ludothèque",
-  "start_url": "./",
+  "start_url": "./ludotheque.html",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "any",

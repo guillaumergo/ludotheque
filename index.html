@@ -2,1046 +2,186 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Ma ludothèque</title>
-<link rel="manifest" href="manifest.webmanifest">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ARCADIA – Analyse · Accompagnement · Appui</title>
+<meta name="description" content="ARCADIA : une équipe d'ergothérapie, d'orthophonie et d'éducation spécialisée pour rendre le jeu, l'apprentissage et le numérique accessibles à tous.">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
-<meta name="theme-color" content="#2f3e57">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1e3f86">
 <style>
   :root{
-    --bg:#f5f1e8; --ink:#22283a; --muted:#6b7183; --card:#ffffff;
-    --accent:#2f3e57; --accent-ink:#ffffff; --line:#e3ddcf; --danger:#c8423b;
+    --bg:#f5f1e8; --ink:#22283a; --muted:#5b6475; --card:#ffffff; --line:#e3ddcf;
+    --bleu:#1e3f86; --nuit:#2f3e57; --orange:#d9480f; --rouge:#d62828;
   }
   *{box-sizing:border-box}
-  html,body{margin:0;height:100%;touch-action:manipulation}
-  body{background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
-       -webkit-tap-highlight-color:transparent;padding:env(safe-area-inset-top) 16px 40px}
-  header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:20px 0 12px;max-width:1200px;margin:0 auto}
-  h1{font-size:clamp(26px,4vw,38px);margin:0;flex:1 1 auto;letter-spacing:-.5px}
-  .btn{border:0;border-radius:14px;padding:12px 18px;font:inherit;font-weight:600;font-size:17px;cursor:pointer;
-       background:var(--card);color:var(--ink);box-shadow:0 1px 0 var(--line),0 0 0 1px var(--line) inset}
-  .btn.primary{background:var(--accent);color:var(--accent-ink);box-shadow:none}
-  .btn.danger{background:var(--danger);color:#fff;box-shadow:none}
-  .btn:active{transform:scale(.97)}
-  body.edit #btnEdit{background:#ffd166;box-shadow:none}
-  .chips{display:flex;gap:10px;flex-wrap:wrap;max-width:1200px;margin:6px auto 20px}
-  /* Catégories : de vrais boutons, chacun de sa couleur */
-  .chip{border:0;border-radius:14px;padding:12px 18px;min-height:50px;font:inherit;font-size:18px;font-weight:700;cursor:pointer;
-        background:var(--c,#2f3e57);color:#fff;box-shadow:0 4px 0 rgba(0,0,0,.22);transition:transform .08s,opacity .15s}
-  .chip:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
-  .chips.choisi .chip{opacity:.55}
-  .chips.choisi .chip.on{opacity:1;outline:4px solid var(--ink);outline-offset:2px}
-  .chip:focus-visible{outline:4px solid #ffd166;outline-offset:2px}
-  .section .cat{border:0;border-radius:14px;padding:8px 16px;font:inherit;font-size:20px;font-weight:700;color:#fff;cursor:pointer;
-        background:var(--c,#2f3e57);box-shadow:0 4px 0 rgba(0,0,0,.22)}
-  .section .cat:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
-  /* Logo ARCADIA à la place du titre */
-  #titre{display:flex;align-items:center;gap:14px;font-size:inherit;letter-spacing:0;min-width:0}
-  #titre .marque{display:flex;flex-direction:column;gap:2px;min-width:0;color:#1e3f86}
-  #titre .m-nom{font-size:clamp(17px,2.2vw,22px);font-weight:600;line-height:1.2}
-  #titre .m-nom b{font-size:1.3em;font-weight:800}
-  #titre em{font-style:normal;color:#d9480f;font-weight:800}
-  #titre .m-devise{font-style:italic;font-size:clamp(14px,1.7vw,17px);font-weight:500;color:#3d4a66}
-  #titre .m-mail{font-size:clamp(13px,1.5vw,15px);font-weight:500;color:#5b6475;user-select:text;-webkit-user-select:text}
-  @media (max-width:520px){ #titre{flex-basis:100%} }
-  #titre img{height:clamp(56px,8vw,76px);width:auto;display:block;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.18)}
-  #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px;max-width:1200px;margin:0 auto}
-  .tile{position:relative;border:0;border-radius:26px;aspect-ratio:1/1;cursor:pointer;font:inherit;color:#fff;
-        display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px;
-        box-shadow:0 6px 0 rgba(0,0,0,.15);transition:transform .08s}
-  .tile:active{transform:translateY(3px);box-shadow:0 3px 0 rgba(0,0,0,.15)}
-  .tile .emo{font-size:clamp(52px,7vw,72px);line-height:1;filter:drop-shadow(0 3px 2px rgba(0,0,0,.18))}
-  .tile .nom{font-size:18px;font-weight:700;text-align:center;line-height:1.2;text-shadow:0 1px 2px rgba(0,0,0,.25);
-             overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-  .tile .badge{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.95);color:var(--ink);
-               border-radius:999px;width:38px;height:38px;display:none;align-items:center;justify-content:center;font-size:19px}
-  body.edit .tile .badge{display:flex}
-  .tile.img{padding:0;overflow:hidden;justify-content:flex-end;gap:0}
-  .tile .mini{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff}
-  .tile.img .nom{position:relative;width:100%;padding:10px 8px;font-size:17px;-webkit-line-clamp:1;display:block;
-                 white-space:nowrap;text-overflow:ellipsis}
-  .tile.img .badge{z-index:1}
-  .apercu{width:150px;height:94px;border-radius:12px;object-fit:cover;background:var(--bg);box-shadow:0 0 0 1px var(--line)}
-  #capture{position:fixed;left:0;top:0;width:960px;height:600px;border:0;opacity:.01;pointer-events:none;z-index:-1}
-  body.edit .tile{animation:wiggle .35s ease-in-out infinite alternate}
-  @keyframes wiggle{from{transform:rotate(-1.2deg)}to{transform:rotate(1.2deg)}}
-  .vide{max-width:560px;margin:60px auto;text-align:center;color:var(--muted);font-size:18px;line-height:1.5}
-  .vide .gros{font-size:70px}
-  .bandeau{max-width:1200px;margin:0 auto 14px;background:#fff3cd;border-radius:14px;padding:12px 16px;font-size:15px;display:none}
-  /* Menu */
-  .menu{position:relative}
-  .menu-list{position:absolute;right:0;top:110%;background:var(--card);border-radius:16px;padding:6px;min-width:260px;
-             box-shadow:0 10px 30px rgba(0,0,0,.15);display:none;z-index:5}
-  .menu-list.open{display:block}
-  .menu-list button{display:block;width:100%;text-align:left;border:0;background:none;font:inherit;font-size:16px;padding:12px 14px;border-radius:10px;cursor:pointer;color:var(--ink)}
-  .menu-list button:hover{background:var(--bg)}
-  .menu-list small{display:block;color:var(--muted);padding:6px 14px 8px;font-size:13px}
-  /* Dialog */
-  dialog{border:0;border-radius:24px;padding:24px;width:min(520px,94vw);color:var(--ink);background:var(--card)}
-  dialog::backdrop{background:rgba(20,24,35,.5)}
-  dialog h2{margin:0 0 16px}
-  label{display:block;font-weight:600;margin:14px 0 6px}
-  input[type=text]{width:100%;font:inherit;font-size:17px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
-  .row{display:flex;gap:8px;flex-wrap:wrap}
-  .emo-choix button,.couleurs button{border:0;border-radius:12px;width:46px;height:46px;font-size:26px;cursor:pointer;background:var(--bg)}
-  .couleurs button{border:3px solid transparent}
-  .couleurs button.on{border-color:var(--ink)}
-  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px;justify-content:space-between}
-  .actions .droite{display:flex;gap:10px;margin-left:auto}
-  /* Lecteur */
-  #lecteur{position:fixed;inset:0;background:#000;z-index:50;display:none}
-  #lecteur.open{display:block}
-  #lecteur iframe{border:0;width:100%;height:calc(100% - 28px - env(safe-area-inset-bottom));display:block;background:#fff}
-  /* Signature ARCADIA, toujours lisible sous le jeu (le jeu est un peu moins haut) */
-  #signature{position:absolute;left:0;right:0;bottom:0;height:calc(28px + env(safe-area-inset-bottom));background:#000;color:#fff;
-             padding:0 12px env(safe-area-inset-bottom);display:flex;align-items:center;gap:10px;font-size:14px;letter-spacing:.02em;
-             white-space:nowrap;overflow:hidden;pointer-events:none;user-select:none}
-  #signature b{letter-spacing:.12em}
-  #signature span{opacity:.85}
-  .section{max-width:1200px;margin:26px auto 12px;font-size:21px;display:flex;align-items:center;gap:10px}
-  .section:first-child{margin-top:4px}
-  .section small{font-size:14px;color:var(--muted);font-weight:500}
-  .groupe{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px}
-  #grid.sections{display:block}
-  /* Accueil : une grosse tuile par catégorie */
-  #grid.cats{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px}
-  .ctile{position:relative;border:0;border-radius:30px;min-height:220px;cursor:pointer;font:inherit;color:#fff;background:var(--c);
-         display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px 16px;
-         box-shadow:0 7px 0 rgba(0,0,0,.2);transition:transform .08s}
-  .ctile:active{transform:translateY(4px);box-shadow:0 3px 0 rgba(0,0,0,.2)}
-  .ctile:focus-visible{outline:5px solid #ffd166;outline-offset:3px}
-  .ctile .emo{font-size:clamp(70px,9vw,96px);line-height:1;filter:drop-shadow(0 4px 3px rgba(0,0,0,.2))}
-  .ctile .nom{font-size:clamp(22px,2.6vw,27px);font-weight:800;text-align:center;line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.3)}
-  .ctile .nb{font-size:16px;font-weight:600;background:rgba(255,255,255,.22);border-radius:999px;padding:4px 12px}
-  @media (max-width:520px){ #grid.cats{grid-template-columns:repeat(2,1fr);gap:14px} .ctile{min-height:170px;border-radius:24px}
-    .ctile .emo{font-size:58px} .ctile .nom{font-size:19px} }
-  .chip.accueil{font-size:20px}
-  .tile .lim{position:absolute;top:10px;right:10px;background:#ffd166;border-radius:999px;padding:3px 8px;font-size:13px;color:var(--ink);z-index:1;font-weight:700}
-  body.edit .tile .lim{display:none}
-  #fin{position:absolute;inset:0;background:rgba(70,70,70,.6);display:none;align-items:center;justify-content:center;z-index:1;padding:20px}
-  #fin.open{display:flex}
-  #fin div{background:#fff;color:var(--ink);border-radius:22px;padding:22px 26px;max-width:460px;text-align:center;font-size:19px;line-height:1.45}
-  #fin b{display:block;font-size:26px;margin-bottom:8px}
-  #lecteur.gele iframe{filter:grayscale(1) brightness(.75)}
-  .tile .net{position:absolute;top:10px;left:10px;background:rgba(255,255,255,.95);border-radius:999px;padding:3px 8px;font-size:13px;color:var(--ink);z-index:1}
-  progress{width:100%;height:14px;margin-top:14px;accent-color:var(--accent)}
-  #codeInput{font-size:24px;letter-spacing:3px;text-align:center;text-transform:uppercase}
-  .err{color:var(--danger);min-height:1.3em;margin:8px 0 0}
-  .aide{color:var(--muted);font-size:15px;line-height:1.45;margin:0 0 6px}
-  #quitter{position:absolute;top:calc(8px + env(safe-area-inset-top));left:8px;width:52px;height:52px;border-radius:50%;
-           border:0;background:rgba(0,0,0,.35);color:#fff;font-size:22px;cursor:pointer;touch-action:none;z-index:2}
-  #quitterPoints{position:absolute;top:calc(64px + env(safe-area-inset-top));left:8px;width:52px;display:flex;justify-content:center;gap:5px;
-           pointer-events:none;z-index:2}
-  #quitterPoints i{width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.4);border:2px solid #fff}
-  #quitterPoints i.on{background:#ffd23f}
-  #quitter span{position:absolute;inset:5px;border-radius:50%;background:rgba(30,30,30,.75);display:flex;align-items:center;justify-content:center}
-  @media (max-width:520px){ .groupe{grid-template-columns:repeat(2,1fr);gap:12px} }
-  #astuce{position:absolute;top:calc(84px + env(safe-area-inset-top));left:8px;background:rgba(0,0,0,.75);color:#fff;
-          padding:8px 12px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none}
-  #astuce.show{opacity:1}
-  #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;
-         padding:12px 20px;border-radius:14px;opacity:0;transition:.25s;z-index:60;pointer-events:none;font-size:16px;max-width:90vw;text-align:center}
-  #toast.show{opacity:1;transform:translateX(-50%)}
-  #drop{position:fixed;inset:0;background:rgba(47,62,87,.85);color:#fff;font-size:28px;font-weight:700;display:none;
-        align-items:center;justify-content:center;z-index:40;pointer-events:none}
-  @media (max-width:520px){ #grid{grid-template-columns:repeat(2,1fr);gap:12px} .btn{font-size:15px;padding:10px 14px} }
-  @media (max-width:520px){ .chips{gap:8px} .chip{font-size:16px;padding:9px 13px;min-height:44px} }
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;line-height:1.55;font-size:17px}
+  a{color:var(--bleu)}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+
+  /* En-tête */
+  header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10}
+  .top{display:flex;align-items:center;gap:14px;padding:12px 0;flex-wrap:wrap}
+  .marque{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--bleu);flex:1 1 auto;min-width:0}
+  .marque img{height:58px;width:58px;border-radius:50%;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+  .marque b{font-size:24px;font-weight:800;display:block;line-height:1.1}
+  .marque em{font-style:normal;color:var(--orange)}
+  .marque small{display:block;font-style:italic;color:#3d4a66;font-size:14px}
+  nav{display:flex;gap:6px;flex-wrap:wrap}
+  nav button{border:0;background:transparent;font:inherit;font-weight:600;font-size:16px;color:var(--nuit);
+             padding:10px 14px;border-radius:999px;cursor:pointer}
+  nav button:hover{background:#eef1f8}
+  nav button[aria-selected="true"]{background:var(--bleu);color:#fff}
+
+  /* Onglets */
+  main{padding:32px 0 120px}
+  section[role="tabpanel"]{display:none}
+  section[role="tabpanel"].on{display:block;animation:apparait .25s ease}
+  @keyframes apparait{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  h1{font-size:clamp(28px,4.5vw,42px);line-height:1.15;margin:0 0 12px;color:var(--bleu);letter-spacing:-.5px}
+  h2{font-size:clamp(22px,3vw,28px);margin:36px 0 12px;color:var(--bleu)}
+  h3{margin:0 0 6px;font-size:19px}
+  .chapeau{font-size:clamp(18px,2.2vw,21px);color:#3d4a66;max-width:720px}
+  .trois-a{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 0;padding:0;list-style:none}
+  .trois-a li{background:#fff;border:1px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600}
+  .trois-a li span{color:var(--orange);font-weight:800}
+
+  .grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+  .carte{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+  .carte .ico{font-size:34px;line-height:1;margin-bottom:10px}
+  .carte p{margin:0;color:var(--muted)}
+  .a-venir{display:inline-block;background:#fff3e6;color:var(--orange);font-weight:700;font-size:13px;
+           border-radius:999px;padding:3px 10px;margin-bottom:8px}
+
+  /* Réalisations */
+  .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px}
+  .photo{aspect-ratio:4/3;border-radius:14px;background:repeating-linear-gradient(45deg,#ece6d8 0 12px,#f3eee3 12px 24px);
+         border:2px dashed #cfc6b2;display:flex;align-items:center;justify-content:center;text-align:center;
+         color:#8a8270;font-size:14px;padding:10px}
+  .photo img{width:100%;height:100%;object-fit:cover;border-radius:12px}
+
+  .contact{margin-top:40px;background:var(--nuit);color:#fff;border-radius:18px;padding:22px}
+  .contact a{color:#ffd166;font-weight:700}
+
+  /* Gros bouton rond rouge Ludothèque */
+  .ludo{position:fixed;right:max(18px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);z-index:20;
+        width:128px;height:128px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff6b6b,var(--rouge) 60%,#9d1717);
+        color:#fff;text-decoration:none;display:flex;flex-direction:column;align-items:center;justify-content:center;
+        font-weight:800;font-size:16px;letter-spacing:.3px;text-align:center;
+        box-shadow:0 8px 0 #7a1010,0 14px 24px rgba(0,0,0,.28);transition:transform .1s,box-shadow .1s}
+  .ludo .emo{font-size:38px;line-height:1;margin-bottom:4px}
+  .ludo:hover{transform:translateY(-50%) scale(1.05)}
+  .ludo:active{transform:translateY(calc(-50% + 6px));box-shadow:0 2px 0 #7a1010,0 6px 12px rgba(0,0,0,.25)}
+  .ludo:focus-visible{outline:4px solid #ffd166;outline-offset:4px}
+  @media (max-width:1240px){
+    .ludo{top:auto;bottom:max(16px,env(safe-area-inset-bottom));transform:none;width:104px;height:104px;font-size:14px}
+    .ludo .emo{font-size:30px}
+    .ludo:hover{transform:scale(1.05)} .ludo:active{transform:translateY(6px)}
+  }
+  @media (max-width:760px){
+    nav{width:100%;overflow-x:auto;flex-wrap:nowrap}
+    nav button{white-space:nowrap}
+  }
+  footer{text-align:center;color:var(--muted);font-size:14px;padding:20px 16px 130px}
 </style>
 </head>
 <body>
 <header>
-  <h1 id="titre"><img src="commun/arcadia-logo.webp" alt=""><span class="marque">
-    <span class="m-nom"><b><em>A</em>rc<em>A</em>di<em>A</em></b> : <em>A</em>nalyse · <em>A</em>ccompagnement · <em>A</em>ppui</span>
-    <span class="m-devise">arcadia, pour donner l'accès à tous</span>
-    <span class="m-mail">arcadia.asso.idf@gmail.com</span></span></h1>
-  <button class="btn primary" id="btnAjout">＋ Ajouter des jeux</button>
-  <button class="btn" id="btnEdit">✏️ Modifier</button>
-  <div class="menu">
-    <button class="btn" id="btnMenu" aria-label="Sauvegarde">⋯</button>
-    <div class="menu-list" id="menuList">
-      <button id="btnActiver">🔑 Activer ma collection</button>
-      <button id="btnMajColl" hidden>🔄 Mettre à jour la collection</button>
-      <button id="btnMasques" hidden>👁️ Réafficher les jeux masqués</button>
-      <button id="btnExport">💾 Sauvegarder mes jeux ajoutés</button>
-      <button id="btnImport">📂 Restaurer une sauvegarde</button>
-      <button id="btnDesactiver" hidden>🚫 Retirer la collection de cet appareil</button>
-      <small>La sauvegarde contient les jeux que tu as ajoutés toi-même. Les jeux de la collection se récupèrent avec le code d'activation.</small>
-    </div>
+  <div class="wrap top">
+    <a class="marque" href="#" onclick="montre('presentation');return false;">
+      <img src="commun/arcadia-logo.webp" alt="Logo ARCADIA">
+      <span><b><em>A</em>rc<em>A</em>di<em>A</em></b><small>arcadia, pour donner l'accès à tous</small></span>
+    </a>
+    <nav role="tablist" aria-label="Rubriques">
+      <button role="tab" data-t="presentation" aria-selected="true">Présentation</button>
+      <button role="tab" data-t="propose" aria-selected="false">Ce qu'on propose</button>
+      <button role="tab" data-t="formations" aria-selected="false">Formations</button>
+      <button role="tab" data-t="realisations" aria-selected="false">Réalisations</button>
+    </nav>
   </div>
 </header>
-<div class="bandeau" id="bandeau"></div>
-<div class="chips" id="chips"></div>
-<div id="grid"></div>
-<div class="vide" id="vide" hidden>
-  <div class="gros">🧸</div>
-  <p><strong>La ludothèque est vide.</strong><br>Appuie sur « ＋ Ajouter des jeux » et choisis un ou plusieurs fichiers <code>.html</code> (dans Téléchargements, par exemple).</p>
-</div>
 
-<input type="file" id="fichiers" accept=".html,.htm,text/html" multiple hidden>
-<input type="file" id="fichierRemplace" accept=".html,.htm,text/html" hidden>
-<input type="file" id="fichierSauvegarde" accept=".json,application/json" hidden>
-<input type="file" id="fichierImage" accept="image/*" hidden>
+<main class="wrap">
 
-<dialog id="dlg">
-  <h2>Modifier le jeu</h2>
-  <label for="fNom">Nom</label>
-  <input type="text" id="fNom" maxlength="40">
-  <label>Image</label>
-  <div class="row" style="align-items:center">
-    <img id="fApercu" class="apercu" alt="Miniature du jeu" hidden>
-    <input type="text" id="fEmo" maxlength="4" style="width:80px;text-align:center;font-size:26px" title="Emoji utilisé quand il n'y a pas de miniature">
-  </div>
-  <div class="row" style="margin-top:8px">
-    <button class="btn" type="button" id="dPhoto">🖼️ Choisir une image</button>
-    <button class="btn" type="button" id="dCapture">📸 Refaire la capture</button>
-    <button class="btn" type="button" id="dSansImage">😀 Emoji seul</button>
-  </div>
-  <div class="row emo-choix" id="emoChoix" style="margin-top:8px"></div>
-  <label>Couleur</label>
-  <div class="row couleurs" id="couleurs"></div>
-  <label for="fDossier">Dossier</label>
-  <input type="text" id="fDossier" list="listeDossiers" placeholder="ex. Cause à effet, Graphisme, Regard…">
-  <datalist id="listeDossiers"></datalist>
-  <div class="actions">
-    <div class="row">
-      <button class="btn" id="dRemplacer" title="Mettre une nouvelle version du fichier">🔄 Nouvelle version</button>
-      <button class="btn" id="dTelecharger">⬇️ Fichier</button>
-      <button class="btn danger" id="dSupprimer">🗑️</button>
+  <!-- PRÉSENTATION -->
+  <section role="tabpanel" id="presentation" class="on">
+    <h1>Rendre le jeu, l'apprentissage et le numérique accessibles à tous</h1>
+    <p class="chapeau">ARCADIA réunit trois professionnels de l'enfance et du handicap. Ensemble, nous imaginons, fabriquons et partageons des outils adaptés pour que chaque enfant puisse jouer, apprendre et communiquer, quelles que soient ses difficultés.</p>
+    <ul class="trois-a">
+      <li><span>A</span>nalyse</li><li><span>A</span>ccompagnement</li><li><span>A</span>ppui</li>
+    </ul>
+
+    <h2>L'équipe</h2>
+    <div class="grille">
+      <div class="carte"><div class="ico">🖐️</div><h3>Ergothérapeute</h3>
+        <p>Installation, motricité, outils numériques et aides techniques. Conçoit les jeux et le matériel adapté.</p></div>
+      <div class="carte"><div class="ico">💬</div><h3>Orthophoniste</h3>
+        <p>Langage oral et écrit, communication. Apporte son regard sur les jeux de lecture, de grammaire et de communication.</p></div>
+      <div class="carte"><div class="ico">🤝</div><h3>Éducateur spécialisé</h3>
+        <p>Accompagnement au quotidien, autonomie et vie sociale. Fait le lien entre les outils et la vie de l'enfant.</p></div>
     </div>
-    <div class="droite">
-      <button class="btn" id="dAnnuler">Annuler</button>
-      <button class="btn primary" id="dOk">Enregistrer</button>
+  </section>
+
+  <!-- CE QU'ON PROPOSE -->
+  <section role="tabpanel" id="propose">
+    <h1>Ce qu'on propose</h1>
+    <p class="chapeau">Des réponses concrètes, pensées avec les enfants et testées sur le terrain.</p>
+    <div class="grille" style="margin-top:22px">
+      <div class="carte"><div class="ico">🎮</div><h3>Jeux et applis adaptés</h3>
+        <p>Une ludothèque de jeux sur tablette et ordinateur : cause à effet, choix, graphisme, clavier, grammaire, multijoueur. Réglables, et jouables au contacteur ou au balayage.</p></div>
+      <div class="carte"><div class="ico">🕹️</div><h3>Manettes et contacteurs</h3>
+        <p>Adaptation de manettes et de jouets, contacteurs, manette géante, fabrication en impression 3D et électronique.</p></div>
+      <div class="carte"><div class="ico">🎪</div><h3>Animations et salons</h3>
+        <p>Stands et animations autour du jeu vidéo accessible, pour faire découvrir le handicap autrement.</p></div>
+      <div class="carte"><div class="ico">🧭</div><h3>Accompagnement</h3>
+        <p>Conseil aux familles et aux établissements pour choisir, installer et utiliser les bons outils.</p></div>
     </div>
+  </section>
+
+  <!-- FORMATIONS -->
+  <section role="tabpanel" id="formations">
+    <h1>Formations</h1>
+    <p class="chapeau">Des formations pratiques pour les professionnels et les équipes qui accompagnent des enfants en situation de handicap.</p>
+    <div class="grille" style="margin-top:22px">
+      <div class="carte"><span class="a-venir">En préparation</span><h3>🔌 Adapter des jeux avec des contacteurs</h3>
+        <p>Rendre un jouet ou un jeu accessible : choisir un contacteur, le brancher, l'installer près de l'enfant.</p></div>
+      <div class="carte"><span class="a-venir">En préparation</span><h3>📱 Utiliser les logiciels adaptés</h3>
+        <p>Prendre en main la ludothèque : choisir un jeu selon le niveau de l'enfant, régler le contacteur et le balayage, suivre les progrès.</p></div>
+    </div>
+    <p style="margin-top:22px">Intéressé·e par une formation pour votre équipe ? Écrivez-nous : <a href="mailto:arcadia.asso.idf@gmail.com">arcadia.asso.idf@gmail.com</a></p>
+  </section>
+
+  <!-- RÉALISATIONS -->
+  <section role="tabpanel" id="realisations">
+    <h1>Ce qu'on a déjà fait</h1>
+    <h2>Salon Théodasium – avec la CPTS Octav de Thiais</h2>
+    <p>Un stand sur l'accessibilité du jeu vidéo : manettes adaptées, contacteurs, Makey Makey, et des jeux pour aborder la dyspraxie, la dyslexie et les fonctions exécutives.</p>
+    <div class="photos">
+      <div class="photo">Photo du stand<br>(à ajouter)</div>
+      <div class="photo">Manette adaptée<br>(à ajouter)</div>
+      <div class="photo">Contacteurs en jeu<br>(à ajouter)</div>
+    </div>
+  </section>
+
+  <div class="contact">
+    <strong>Nous contacter</strong><br>
+    <a href="mailto:arcadia.asso.idf@gmail.com">arcadia.asso.idf@gmail.com</a>
   </div>
-</dialog>
+</main>
 
-<dialog id="dlgCode">
-  <h2>🔑 Activer ma collection</h2>
-  <p class="aide">Tape le code d'activation. Les jeux sont téléchargés une seule fois (environ 20 Mo, en Wi-Fi de préférence), puis ils fonctionnent sans internet.</p>
-  <input type="text" id="codeInput" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="LUDO-XXXX-XXXX">
-  <p class="err" id="codeErr"></p>
-  <progress id="codeProg" max="1" value="0" hidden></progress>
-  <p class="aide" id="codeEtat"></p>
-  <div class="actions"><div class="droite">
-    <button class="btn" id="codeAnnuler">Annuler</button>
-    <button class="btn primary" id="codeOk">Activer</button>
-  </div></div>
-</dialog>
+<footer>ARCADIA · Analyse · Accompagnement · Appui</footer>
 
-<div id="lecteur">
-  <iframe id="cadre" allow="fullscreen; autoplay; camera; microphone; gamepad; screen-wake-lock" allowfullscreen></iframe>
-  <div id="signature" aria-hidden="true"><b>ARCADIA</b><span>·</span><span>arcadia.asso.idf@gmail.com</span></div>
-  <div id="fin" tabindex="-1"><div><b>⏱️ Fin de l'essai</b><span id="finTexte"></span></div></div>
-  <button id="quitter" aria-label="Toucher 3 fois pour quitter"><span>✕</span></button>
-  <div id="quitterPoints" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div id="astuce">Touche 3 fois pour quitter</div>
-</div>
-<div id="toast"></div>
-<div id="drop">Dépose les jeux ici</div>
+<a class="ludo" href="ludotheque.html" aria-label="Ouvrir la ludothèque"><span class="emo">🎲</span>Ludothèque</a>
 
 <script>
-/* Pas de zoom sur la ludothèque (pincement, Ctrl + molette) */
-(function(){try{
-  var multi=function(e){if(e.touches&&e.touches.length>1)e.preventDefault();};
-  document.addEventListener("touchstart",multi,{passive:false});
-  document.addEventListener("touchmove",multi,{passive:false});
-  ["gesturestart","gesturechange","gestureend"].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();},{passive:false});});
-  document.addEventListener("wheel",function(e){if(e.ctrlKey)e.preventDefault();},{passive:false});
-}catch(e){}})();
-</script>
-<script>
-"use strict";
-const COULEURS = ["#e76f51","#f4a261","#e9c46a","#2a9d8f","#3a86ff","#8338ec","#ff6b9a","#43aa8b","#5e6472","#264653"];
-const EMOJIS = ["🎮","⭐","🚀","🎈","🧩","🎯","🌈","🐙","🦄","🎲","🎨","🚗","🐶","🎵","✏️","👀","🏎️","🎆","🐄","♿","🏥","🦑","🗡️","🔤","🔊","🫧"];
-const MOTS = [
-  [/kart|voiture|course|v[ée]hicule/i,"🏎️"],[/feu|artifice/i,"🎆"],[/ferme|animaux|vache/i,"🐄"],
-  [/regard|yeux|oeil|œil/i,"👀"],[/lettre|graphi|[ée]criture|trac/i,"✏️"],[/peint|paint|dessin/i,"🎨"],
-  [/calamar|squid/i,"🦑"],[/fauteuil/i,"♿"],[/h[ôo]pital|soin/i,"🏥"],[/zelda|aventure|brume|[ée]p[ée]e/i,"🗡️"],
-  [/son|musique|piano/i,"🎵"],[/bulle/i,"🫧"],[/m[ée]mo|puzzle/i,"🧩"],[/parl|caa|commun/i,"💬"]
-];
-
-/* ---------- Stockage (IndexedDB) ---------- */
-let dbPromise = null, stockageOK = true;
-function ouvrirDB(){
-  return new Promise((res,rej)=>{
-    let r;
-    try { r = indexedDB.open("ludotheque",3); } catch(e){ return rej(e); }
-    r.onupgradeneeded = ()=>{
-      const db=r.result, t=r.transaction;
-      if (!db.objectStoreNames.contains("jeux")) db.createObjectStore("jeux",{keyPath:"id"});
-      if (!db.objectStoreNames.contains("reglages")) db.createObjectStore("reglages");
-      if (!db.objectStoreNames.contains("html")){
-        // Version 3 : le code des jeux (lourd) est rangé à part, et n'est lu qu'au lancement d'un jeu.
-        // Les fiches (nom, image, catégorie) restent seules en mémoire : la ludothèque s'ouvre vite.
-        const sh = db.createObjectStore("html");
-        t.objectStore("jeux").openCursor().onsuccess = (ev)=>{
-          const c=ev.target.result; if(!c) return;
-          const j=c.value;
-          if (j.html!=null){ sh.put(j.html, j.id); delete j.html; j.aHtml=true; c.update(j); }
-          c.continue();
-        };
-      }
-    };
-    r.onsuccess = ()=> res(r.result);
-    r.onerror = ()=> rej(r.error);
-  });
-}
-function req(mode, action, store="jeux"){
-  return dbPromise.then(db => new Promise((res,rej)=>{
-    const t = db.transaction(store,mode);
-    const r = action(t.objectStore(store));
-    t.oncomplete = ()=> res(r ? r.result : undefined);
-    t.onerror = ()=> rej(t.error);
-    t.onabort = ()=> rej(t.error);
-  }));
-}
-const tousLesJeux = ()=> req("readonly", s=>s.getAll());
-/* Enregistre la fiche d'un jeu ; si j.html est présent, le code est rangé à part puis retiré de la mémoire. */
-function enregistrer(j){
-  const html = j.html; const fiche = Object.assign({}, j); delete fiche.html;
-  if (html!=null){ fiche.aHtml = j.aHtml = true; }
-  return dbPromise.then(db => new Promise((res,rej)=>{
-    const t = db.transaction(["jeux","html"],"readwrite");
-    t.objectStore("jeux").put(fiche);
-    if (html!=null) t.objectStore("html").put(html, j.id);
-    t.oncomplete = ()=>{ if (j.html===html) delete j.html; res(); };
-    t.onerror = t.onabort = ()=> rej(t.error);
-  }));
-}
-function supprimer(id){
-  return dbPromise.then(db => new Promise((res,rej)=>{
-    const t = db.transaction(["jeux","html"],"readwrite");
-    t.objectStore("jeux").delete(id); t.objectStore("html").delete(id);
-    t.oncomplete = ()=> res(); t.onerror = t.onabort = ()=> rej(t.error);
-  }));
-}
-const lireHtml = (id)=> req("readonly", s=>s.get(id), "html");
-const lireReglage  = (k)=> req("readonly", s=>s.get(k), "reglages");
-const ecrireReglage= (k,v)=> req("readwrite", s=>s.put(v,k), "reglages");
-const effacerReglage=(k)=> req("readwrite", s=>s.delete(k), "reglages");
-
-/* ---------- État ---------- */
-let jeux = [], filtre = "Tous", modeEdition = false, enCours = null;
-const $ = (id)=> document.getElementById(id);
-const nouvelId = ()=> Date.now().toString(36) + Math.random().toString(36).slice(2,7);
-
-function toast(msg){
-  const t=$("toast"); t.textContent=msg; t.classList.add("show");
-  clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove("show"),2600);
-}
-function lireTitre(){ try{ return localStorage.getItem("ludo-titre") || "Ma ludothèque"; }catch(e){ return "Ma ludothèque"; } }
-function ecrireTitre(v){ try{ localStorage.setItem("ludo-titre",v); }catch(e){} }
-
-/* ---------- Affichage ---------- */
-let ordreCategories = [];   // ordre des catégories de la collection
-let ordrePublic = [];       // ordre des catégories de l'accès libre (quand il n'y a pas de code)
-/* Un jeu en accès libre n'est pas montré si la collection (code) contient déjà ce jeu. */
-const visibles = ()=>{
-  const dansColl = new Set(jeux.filter(j=>j.coll).map(j=>j.id.slice(2)));
-  return jeux.filter(j=>!j.masque && !(j.pub && dansColl.has(j.id.slice(2))));
-};
-const estLimite = (j)=> !!(j.pub && j.pub.mode==="limite");
-const minutes = (s)=>{ const m=Math.round(s/60*10)/10; return (m+"").replace(".",",")+" min"; };
-function dossiers(){
-  const ds=[...new Set(visibles().map(j=>j.dossier).filter(Boolean))];
-  const rang=d=>{ const i=ordreCategories.indexOf(d); if(i>=0) return i; const k=ordrePublic.indexOf(d); return k<0?999:500+k; };
-  return ds.sort((a,b)=> rang(a)-rang(b) || a.localeCompare(b,"fr"));
-}
-function tuile(j){
-    const b=document.createElement("button"); b.className="tile"; b.style.background=j.couleur;
-    if (j.miniature){
-      b.classList.add("img");
-      b.innerHTML=`<img class="mini" alt=""><span class="badge">✏️</span><span class="nom"></span>`;
-      const im=b.querySelector(".mini"); im.loading="lazy"; im.decoding="async"; im.src=j.miniature;
-      b.querySelector(".nom").style.background=j.couleur;
-    } else {
-      b.innerHTML=`<span class="badge">✏️</span><span class="emo"></span><span class="nom"></span>`;
-      b.querySelector(".emo").textContent=j.emoji;
-    }
-    b.querySelector(".nom").textContent=j.nom;
-    if (j.internet){ const n=document.createElement("span"); n.className="net"; n.textContent="🌐 internet"; b.appendChild(n); }
-    if (estLimite(j)){ const n=document.createElement("span"); n.className="lim"; n.textContent="⏱️ "+minutes(j.pub.duree); b.appendChild(n); }
-    b.onclick=()=> modeEdition ? ouvrirEdition(j) : jouer(j);
-    return b;
-}
-/* Une couleur fixe par catégorie (lisible avec du texte blanc) */
-const COULEURS_CAT = ["#d9480f","#2b8a3e","#7048e8","#c2255c","#0b7285","#2f6fdb","#b35c00","#5c7f0e","#9c36b5","#087f5b","#a61e4d","#364fc7","#495057","#1864ab"];
-function couleurCat(d){
-  if (d==="Tous") return "#22283a";
-  if (!d) return "#495057";
-  const i = ordreCategories.indexOf(d), k = i>=0 ? i : ordrePublic.indexOf(d);
-  if (k>=0) return COULEURS_CAT[k % COULEURS_CAT.length];
-  let n=0; for (const c of d) n=(n*31+c.charCodeAt(0))>>>0; return COULEURS_CAT[n % COULEURS_CAT.length];
-}
-const EMOJI_CAT = {"Action-réaction 1":"👆","Action-réaction 2":"✌️","Action-réaction 3":"🤹","Fonctions supérieures":"🧠",
-  "Grammaire":"📘","Conjugaison":"⏳","Orthographe":"🔤","Gramothèque":"📚","Serious game":"🩺","Graphisme":"✏️",
-  "Clavier":"⌨️","Jeux vidéo":"🎮","Livres":"📖","Multijoueur":"👥","Caméra":"📷","Prototypes":"🧪",
-  "Fauteuil roulant":"♿","Outils":"🛠️"};
-const AUTRES = "__autres";   // filtre des jeux sans catégorie
-const dansFiltre = (j)=> filtre===AUTRES ? !j.dossier : j.dossier===filtre;
-function ouvrirCategorie(d){
-  filtre=d; afficher(); scrollTo(0,0);
-  try{ if(!(history.state&&history.state.cat)) history.pushState({cat:1},""); else history.replaceState({cat:1},""); }catch(e){}
-}
-function retourAccueil(){
-  if (filtre==="Tous") return;
-  try{ if(history.state&&history.state.cat){ history.back(); return; } }catch(e){}
-  filtre="Tous"; afficher(); scrollTo(0,0);
-}
-addEventListener("popstate", ()=>{ if(filtre!=="Tous" && !enCours){ filtre="Tous"; afficher(); scrollTo(0,0); } });
-function afficher(){
-  document.title = "ARCADIA – ludothèque";
-  const ds = dossiers();
-  const sansCat = visibles().some(j=>!j.dossier);
-  if (filtre!=="Tous" && !ds.includes(filtre) && !(filtre===AUTRES && sansCat)) filtre="Tous";
-  const chips = $("chips"); chips.innerHTML="";
-  // Dans une catégorie : un bouton Accueil + les autres catégories pour passer de l'une à l'autre
-  if (ds.length && filtre!=="Tous"){
-    chips.classList.add("choisi");
-    const acc=document.createElement("button"); acc.className="chip accueil on"; acc.textContent="🏠 Accueil";
-    acc.style.setProperty("--c", couleurCat("Tous")); acc.onclick=retourAccueil; chips.appendChild(acc);
-    [...ds, ...(sansCat?[AUTRES]:[])].forEach(d=>{
-      const b=document.createElement("button"); b.className="chip"+(d===filtre?" on":"");
-      b.textContent = d===AUTRES ? "Mes autres jeux" : d;
-      b.style.setProperty("--c", couleurCat(d===AUTRES?"":d));
-      b.onclick=()=>ouvrirCategorie(d); chips.appendChild(b);
-    });
-  } else chips.classList.remove("choisi");
-  $("listeDossiers").innerHTML = [...new Set([...ordreCategories,...ds])].map(d=>`<option value="${d.replace(/"/g,"&quot;")}">`).join("");
-  const grid=$("grid"); grid.innerHTML="";
-  const tri=(a,b)=> (a.ordre??0)-(b.ordre??0);
-  if (filtre==="Tous" && ds.length){
-    // Accueil : une grosse tuile par catégorie, sans les jeux
-    grid.className="cats";
-    [...ds, ""].forEach(d=>{
-      const liste=visibles().filter(j=>(j.dossier||"")===d).sort(tri);
-      if(!liste.length) return;
-      const b=document.createElement("button"); b.className="ctile"; b.type="button";
-      b.style.setProperty("--c", couleurCat(d));
-      b.innerHTML=`<span class="emo"></span><span class="nom"></span><span class="nb"></span>`;
-      b.querySelector(".emo").textContent = EMOJI_CAT[d] || (d ? liste[0].emoji || "🎲" : "🧸");
-      b.querySelector(".nom").textContent = d || "Mes autres jeux";
-      b.querySelector(".nb").textContent = liste.length+" jeu"+(liste.length>1?"x":"");
-      b.onclick=()=>ouvrirCategorie(d || AUTRES);
-      grid.appendChild(b);
-    });
-  } else {
-    grid.className="";
-    visibles().filter(j=> filtre==="Tous" || dansFiltre(j)).sort(tri).forEach(j=>grid.appendChild(tuile(j)));
+  const onglets=[...document.querySelectorAll('[role="tab"]')];
+  function montre(id){
+    onglets.forEach(b=>b.setAttribute('aria-selected', b.dataset.t===id));
+    document.querySelectorAll('[role="tabpanel"]').forEach(s=>s.classList.toggle('on', s.id===id));
+    try{ history.replaceState(null,'','#'+id); }catch(e){}
+    window.scrollTo({top:0});
   }
-  $("vide").hidden = visibles().length>0 || !stockageOK;
-  const nbMasques = jeux.filter(j=>j.masque).length;
-  $("btnMasques").hidden = !nbMasques;
-  $("btnMasques").textContent = `👁️ Réafficher les jeux masqués (${nbMasques})`;
-}
-
-/* ---------- Ajout de jeux ---------- */
-function titreDuHTML(html, nomFichier){
-  const m = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
-  let t = m ? m[1].replace(/\s+/g," ").trim() : "";
-  if (!t) t = nomFichier.replace(/\.html?$/i,"").replace(/[_-]+/g," ").trim();
-  const tmp=document.createElement("textarea"); tmp.innerHTML=t; t=tmp.value;
-  return t.slice(0,40) || "Mon jeu";
-}
-function emojiPour(nom){
-  for (const [re,e] of MOTS) if (re.test(nom)) return e;
-  return EMOJIS[Math.floor(Math.random()*12)];
-}
-async function ajouterFichiers(files){
-  if (!stockageOK) return toast("Enregistrement impossible ici (voir le message en haut).");
-  let ajoutes=0, maj=0;
-  for (const f of files){
-    if (!/\.html?$/i.test(f.name) && f.type!=="text/html") continue;
-    const html = await f.text();
-    const nom = titreDuHTML(html, f.name);
-    const existant = jeux.find(j=> j.nom.toLowerCase()===nom.toLowerCase());
-    if (existant && confirm(`« ${nom} » est déjà dans la ludothèque.\n\nOK = remplacer par cette nouvelle version\nAnnuler = l'ajouter en double`)){
-      existant.html = html; existant.maj = Date.now();
-      await enregistrer(existant); maj++;
-      if (existant.miniAuto || !existant.miniature) demanderMiniature(existant);
-    } else {
-      const j = { id:nouvelId(), nom, emoji:emojiPour(nom+" "+f.name),
-                  couleur:COULEURS[jeux.length % COULEURS.length],
-                  dossier: (filtre!=="Tous" && filtre!==AUTRES) ? filtre : "", html,
-                  ordre: Date.now(), ajout: Date.now() };
-      await enregistrer(j); jeux.push(j); ajoutes++;
-      demanderMiniature(j);
-    }
-  }
-  afficher();
-  if (ajoutes||maj) toast([ajoutes?`${ajoutes} jeu${ajoutes>1?"x":""} ajouté${ajoutes>1?"s":""}`:"", maj?`${maj} mis à jour`:""].filter(Boolean).join(" · "));
-  else toast("Aucun fichier .html reconnu.");
-}
-$("btnAjout").onclick = ()=> $("fichiers").click();
-$("fichiers").onchange = (e)=>{ ajouterFichiers([...e.target.files]); e.target.value=""; };
-
-/* Glisser-déposer (sur ordinateur) */
-let dragN=0;
-addEventListener("dragenter",e=>{ if([...e.dataTransfer.types].includes("Files")){dragN++; $("drop").style.display="flex";} });
-addEventListener("dragleave",()=>{ if(--dragN<=0){dragN=0; $("drop").style.display="none";} });
-addEventListener("dragover",e=>e.preventDefault());
-addEventListener("drop",e=>{ e.preventDefault(); dragN=0; $("drop").style.display="none";
-  const fs=[...e.dataTransfer.files]; const js=fs.find(f=>/\.json$/i.test(f.name));
-  if (js && fs.length===1) restaurer(js); else ajouterFichiers(fs); });
-
-/* ---------- Mode modification ---------- */
-$("btnEdit").onclick = ()=>{
-  modeEdition=!modeEdition; document.body.classList.toggle("edit",modeEdition);
-  $("btnEdit").textContent = modeEdition ? "✅ Terminé" : "✏️ Modifier";
-  if (modeEdition) toast("Touche un jeu pour le modifier");
-};
-
-
-let edite=null, couleurChoisie=null, miniEdit=null, miniAutoEdit=false;
-function majApercu(){
-  const a=$("fApercu");
-  if (miniEdit){ a.src=miniEdit; a.hidden=false; } else { a.hidden=true; a.removeAttribute("src"); }
-}
-function lireImage(f){
-  return new Promise((res,rej)=>{
-    const u=URL.createObjectURL(f), im=new Image();
-    im.onload=()=>{ const w=Math.min(480,im.naturalWidth), h=Math.round(im.naturalHeight*w/im.naturalWidth);
-      const c=document.createElement("canvas"); c.width=w; c.height=h; c.getContext("2d").drawImage(im,0,0,w,h);
-      URL.revokeObjectURL(u); res(c.toDataURL("image/jpeg",.85)); };
-    im.onerror=()=>{ URL.revokeObjectURL(u); rej(); };
-    im.src=u;
-  });
-}
-$("dPhoto").onclick = ()=> $("fichierImage").click();
-$("fichierImage").onchange = async (e)=>{
-  const f=e.target.files[0]; e.target.value=""; if(!f) return;
-  try{ miniEdit=await lireImage(f); miniAutoEdit=false; majApercu(); }catch(err){ toast("Image illisible"); }
-};
-$("dSansImage").onclick = ()=>{ miniEdit=null; miniAutoEdit=false; majApercu(); };
-$("dCapture").onclick = async ()=>{
-  const b=$("dCapture"), txt=b.textContent; b.disabled=true; b.textContent="⏳ Capture…";
-  try{
-    const m=await capturer(await lireHtml(edite.id));
-    if (m){ miniEdit=m; miniAutoEdit=true; majApercu(); }
-    else toast("Capture impossible pour ce jeu : choisis plutôt une image (une capture d'écran de la tablette marche très bien)");
-  }catch(err){ toast("Capture impossible pour ce jeu : choisis plutôt une image"); }
-  b.disabled=false; b.textContent=txt;
-};
-function ouvrirEdition(j){
-  edite=j; couleurChoisie=j.couleur; miniEdit=j.miniature||null; miniAutoEdit=!!j.miniAuto; majApercu();
-  $("dSupprimer").textContent = (j.coll||j.pub) ? "🙈 Masquer" : "🗑️";
-  // Jeux en accès libre : pas de téléchargement du fichier (il contournerait la limite de temps)
-  $("dTelecharger").hidden = !!j.pub; $("dRemplacer").hidden = !!j.pub;
-  $("fNom").value=j.nom; $("fEmo").value=j.emoji; $("fDossier").value=j.dossier||"";
-  $("emoChoix").innerHTML="";
-  EMOJIS.forEach(e=>{ const b=document.createElement("button"); b.type="button"; b.textContent=e;
-    b.onclick=()=>{$("fEmo").value=e;}; $("emoChoix").appendChild(b); });
-  dessinerCouleurs();
-  $("dlg").showModal();
-}
-function dessinerCouleurs(){
-  $("couleurs").innerHTML="";
-  COULEURS.forEach(c=>{ const b=document.createElement("button"); b.type="button"; b.style.background=c;
-    if(c===couleurChoisie) b.className="on"; b.onclick=()=>{couleurChoisie=c; dessinerCouleurs();};
-    $("couleurs").appendChild(b); });
-}
-$("dAnnuler").onclick = ()=> $("dlg").close();
-$("dOk").onclick = async ()=>{
-  edite.nom = $("fNom").value.trim() || edite.nom;
-  edite.emoji = $("fEmo").value.trim() || edite.emoji;
-  edite.couleur = couleurChoisie;
-  edite.dossier = $("fDossier").value.trim();
-  edite.miniature = miniEdit || null;
-  edite.miniAuto = !!miniEdit && miniAutoEdit;
-  edite.miniTente = true;
-  await enregistrer(edite); $("dlg").close(); afficher();
-};
-$("dSupprimer").onclick = async ()=>{
-  if (edite.coll || edite.pub){
-    if (!confirm(`Masquer « ${edite.nom} » ?\n\nTu pourras le réafficher avec le menu ⋯.`)) return;
-    edite.masque = true; await enregistrer(edite);
-    $("dlg").close(); afficher(); toast("Jeu masqué"); return;
-  }
-  if (!confirm(`Retirer « ${edite.nom} » de la ludothèque ?`)) return;
-  await supprimer(edite.id); jeux=jeux.filter(j=>j.id!==edite.id);
-  $("dlg").close(); afficher(); toast("Jeu retiré");
-};
-$("dRemplacer").onclick = ()=> $("fichierRemplace").click();
-$("fichierRemplace").onchange = async (e)=>{
-  const f=e.target.files[0]; e.target.value=""; if(!f) return;
-  edite.html = await f.text(); edite.maj=Date.now();
-  await enregistrer(edite); toast("Nouvelle version enregistrée");
-  if (edite.miniAuto || !edite.miniature) demanderMiniature(edite);
-};
-
-/* ---------- Miniatures automatiques ----------
-   Le jeu est chargé en coulisses, rendu muet et sans caméra, puis photographié. */
-const SCRIPT_MUET = `<script>(function(){try{
-  var ok=function(){return Promise.resolve();};
-  HTMLMediaElement.prototype.play=function(){this.muted=true;return Promise.resolve();};
-  if(navigator.mediaDevices){navigator.mediaDevices.getUserMedia=function(){return Promise.reject(new Error("apercu"));};}
-  if(window.speechSynthesis){speechSynthesis.speak=function(){};}
-  var AC=window.AudioContext||window.webkitAudioContext;
-  if(AC){var F=function(a){var c=new AC(a);try{c.suspend();}catch(e){}c.resume=ok;return c;};F.prototype=AC.prototype;window.AudioContext=window.webkitAudioContext=F;}
-  var g=HTMLCanvasElement.prototype.getContext;
-  HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/i.test(t)){o=Object.assign({},o||{},{preserveDrawingBuffer:true});}return g.call(this,t,o);};
-  window.alert=function(){};window.confirm=function(){return false;};window.prompt=function(){return null;};window.open=function(){return null;};
-  Element.prototype.requestFullscreen=ok;
-}catch(e){}})();<\/script>`;
-function versionMuette(html){
-  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m=>m+SCRIPT_MUET) : SCRIPT_MUET+html;
-}
-let h2cPromise=null;
-function chargerH2C(){
-  if (window.html2canvas) return Promise.resolve();
-  if (!h2cPromise) h2cPromise=new Promise((res,rej)=>{
-    const s=document.createElement("script"); s.src="html2canvas.min.js";
-    s.onload=res; s.onerror=()=>{ h2cPromise=null; rej(new Error("outil de capture absent")); };
-    document.head.appendChild(s);
-  });
-  return h2cPromise;
-}
-const attendre = (ms)=> new Promise(r=>setTimeout(r,ms));
-function imageVide(cv){
-  try{
-    const c=document.createElement("canvas"); c.width=24; c.height=15;
-    const x=c.getContext("2d"); x.drawImage(cv,0,0,24,15);
-    const d=x.getImageData(0,0,24,15).data; let mn=255,mx=0;
-    for(let i=0;i<d.length;i+=4){ const v=(d[i]+d[i+1]+d[i+2])/3; if(v<mn)mn=v; if(v>mx)mx=v; }
-    return mx-mn<12;
-  }catch(e){ return false; }
-}
-async function capturer(html){
-  await chargerH2C();
-  const f=document.createElement("iframe"); f.id="capture"; f.tabIndex=-1; f.setAttribute("aria-hidden","true");
-  const url=URL.createObjectURL(new Blob([versionMuette(html)],{type:"text/html"}));
-  document.body.appendChild(f);
-  try{
-    await new Promise(res=>{ f.onload=res; f.src=url; setTimeout(res,6000); });
-    await attendre(1800);
-    const doc=f.contentDocument; if(!doc || !doc.documentElement) return null;
-    const cv = await Promise.race([
-      html2canvas(doc.documentElement,{width:960,height:600,windowWidth:960,windowHeight:600,x:0,y:0,scale:.5,logging:false,useCORS:true}),
-      attendre(9000).then(()=>{ throw new Error("délai dépassé"); })
-    ]);
-    if (imageVide(cv)) return null;
-    return cv.toDataURL("image/jpeg",.82);
-  } finally {
-    f.remove(); URL.revokeObjectURL(url);
-  }
-}
-const fileMini=[]; let miniEnCours=false;
-function demanderMiniature(j){ if(!fileMini.includes(j)) fileMini.push(j); traiterMiniatures(); }
-async function traiterMiniatures(){
-  if (miniEnCours) return; miniEnCours=true;
-  while (fileMini.length){
-    while ($("lecteur").classList.contains("open")) await attendre(1500);   // jamais pendant qu'un enfant joue
-    const j=fileMini.shift();
-    if (j.miniature && !j.miniAuto) continue;                               // image choisie à la main : on n'y touche pas
-    try{ const m=await capturer(await lireHtml(j.id)); if(m){ j.miniature=m; j.miniAuto=true; } }catch(e){}
-    j.miniTente=true;
-    if (jeux.includes(j)){ try{ await enregistrer(j); }catch(e){} afficher(); }
-  }
-  miniEnCours=false;
-}
-$("dTelecharger").onclick = async ()=>{
-  telecharger(new Blob([await lireHtml(edite.id)],{type:"text/html"}), nomFichier(edite.nom)+".html");
-};
-
-/* ---------- Jouer ---------- */
-/* Le plein écran est géré par la ludothèque : si le jeu le demande, c'est la ludothèque
-   qui passe en plein écran, pour que le bouton « quitter » reste toujours visible. */
-const SCRIPT_JEU = `<script>(function(){try{
-  var pe=function(){try{parent.postMessage("ludo-plein-ecran","*");}catch(e){}return Promise.resolve();};
-  Element.prototype.requestFullscreen=pe;Element.prototype.webkitRequestFullscreen=pe;
-}catch(e){}
-/* Pas de zoom dans les jeux : ni pincement à plusieurs doigts, ni double appui, ni Ctrl + molette */
-try{
-  document.documentElement.style.touchAction="pan-x pan-y";
-  var multi=function(e){if(e.touches&&e.touches.length>1)e.preventDefault();};
-  document.addEventListener("touchstart",multi,{passive:false,capture:true});
-  document.addEventListener("touchmove",multi,{passive:false,capture:true});
-  ["gesturestart","gesturechange","gestureend"].forEach(function(t){document.addEventListener(t,function(e){e.preventDefault();},{passive:false});});
-  document.addEventListener("wheel",function(e){if(e.ctrlKey)e.preventDefault();},{passive:false});
-  document.addEventListener("dblclick",function(e){e.preventDefault();},{passive:false});
-}catch(e){}})();<\/script>`;
-/* Jeux limités dans le temps : à la fin de l'essai, la ludothèque envoie « ludo-geler » ;
-   le jeu s'arrête (sons, animations, minuteries) et n'écoute plus aucun appui ni touche. */
-const SCRIPT_LIMITE = `<script>(function(){try{
-  var ctxs=[],medias=[],ints=[],gele=false;
-  var AC=window.AudioContext||window.webkitAudioContext;
-  if(AC){var F=function(a){var c=a===undefined?new AC():new AC(a);ctxs.push(c);return c;};F.prototype=AC.prototype;
-    window.AudioContext=F;if(window.webkitAudioContext)window.webkitAudioContext=F;}
-  var mp=HTMLMediaElement.prototype.play;
-  HTMLMediaElement.prototype.play=function(){if(gele)return Promise.resolve();medias.push(this);return mp.apply(this,arguments);};
-  var si=window.setInterval;window.setInterval=function(){var id=si.apply(window,arguments);ints.push(id);return id;};
-  window.addEventListener("message",function(e){
-    if(e.data!=="ludo-geler"||e.source!==parent||gele)return; gele=true;
-    ctxs.forEach(function(c){try{c.suspend();}catch(x){}});
-    medias.concat([].slice.call(document.querySelectorAll("audio,video"))).forEach(function(m){try{m.pause();}catch(x){}});
-    try{if(window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak=function(){};}}catch(x){}
-    ints.forEach(function(i){clearInterval(i);});
-    window.setInterval=function(){return 0;};window.setTimeout=function(){return 0;};
-    window.requestAnimationFrame=function(){return 0;};
-    var stop=function(ev){ev.stopImmediatePropagation();if(ev.cancelable)ev.preventDefault();};
-    ["keydown","keyup","keypress","pointerdown","pointerup","pointermove","mousedown","mouseup","mousemove","click","touchstart","touchend","touchmove","wheel","contextmenu"]
-      .forEach(function(t){window.addEventListener(t,stop,{capture:true,passive:false});});
-  });
-}catch(e){}})();<\/script>`;
-function versionJeu(html, limite){
-  const s = SCRIPT_JEU + (limite ? SCRIPT_LIMITE : "");
-  return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m=>m+s) : s+html;
-}
-let minuterieEssai = 0;
-function finEssai(duree){
-  minuterieEssai = 0;
-  if (!$("lecteur").classList.contains("open")) return;
-  try{ $("cadre").contentWindow.postMessage("ludo-geler","*"); }catch(e){}
-  $("finTexte").textContent = `Les ${minutes(duree)} de jeu sont passées. Touche 3 fois la croix en haut à gauche, puis relance le jeu pour rejouer.`;
-  $("lecteur").classList.add("gele"); $("fin").classList.add("open");
-  try{ $("cadre").blur(); $("fin").focus(); }catch(e){}
-}
-function pleinEcranLecteur(){
-  const el=$("lecteur");
-  if (document.fullscreenElement || document.webkitFullscreenElement) return;
-  try{ const p=(el.requestFullscreen||el.webkitRequestFullscreen||(()=>{})).call(el); if(p&&p.catch)p.catch(()=>{}); }catch(e){}
-}
-addEventListener("message", e=>{ if (e.data==="ludo-plein-ecran" && $("lecteur").classList.contains("open")) pleinEcranLecteur(); });
-async function jouer(j){
-  if (enCours) return;
-  enCours = "…";
-  let html; try{ html = await lireHtml(j.id); }catch(e){}
-  if (html==null && j.pub){
-    // Jeu en accès libre ouvert pour la première fois : on le télécharge et on le garde
-    toast("Chargement du jeu…");
-    try{
-      const r = await fetch(DOSSIER_PUB+j.pub.fichier, {cache:"no-store"});
-      if (!r.ok) throw new Error("HTTP "+r.status);
-      html = await degzip(await r.arrayBuffer());
-      j.html = html; await enregistrer(j);
-    }catch(e){ html = null; enCours=null; return toast("Il faut internet pour ouvrir ce jeu la première fois."); }
-  }
-  if (html==null){ enCours=null; return toast("Ce jeu n'est pas encore sur l'appareil : mets à jour la collection avec internet"); }
-  const limite = estLimite(j);
-  enCours = URL.createObjectURL(new Blob([versionJeu(html, limite)],{type:"text/html"}));
-  html = null;
-  $("cadre").src = enCours;
-  $("lecteur").classList.remove("gele"); $("fin").classList.remove("open");
-  $("lecteur").classList.add("open");
-  clearTimeout(minuterieEssai);
-  if (limite){ const d=j.pub.duree; minuterieEssai = setTimeout(()=>finEssai(d), d*1000); }
-  pleinEcranLecteur();
-  setTimeout(()=>{ try{ $("cadre").focus(); $("cadre").contentWindow.focus(); }catch(e){} },300);
-}
-function quitterJeu(){
-  clearTimeout(minuterieEssai); minuterieEssai=0;
-  $("cadre").src="about:blank";
-  $("lecteur").classList.remove("gele"); $("fin").classList.remove("open");
-  if (enCours && enCours!=="…"){ URL.revokeObjectURL(enCours); } enCours=null;
-  $("lecteur").classList.remove("open");
-  try{ if(document.fullscreenElement) document.exitFullscreen(); }catch(e){}
-  bloqueJusqua = performance.now() + 1000;
-}
-/* Après la fermeture d'un jeu, les appuis sont ignorés pendant 1 s :
-   le dernier appui (ou un appui de trop) ne doit pas ouvrir le jeu qui se trouve en dessous. */
-let bloqueJusqua = 0;
-["pointerdown","pointerup","click"].forEach(t=> document.addEventListener(t, e=>{
-  if (performance.now() < bloqueJusqua && !$("lecteur").classList.contains("open")){ e.preventDefault(); e.stopPropagation(); }
-}, true));
-/* Bouton « quitter » : 3 appuis rapprochés, pour qu'un enfant ne ferme pas le jeu par erreur.
-   Toujours en haut à gauche : le logo des paramètres ARCADIA est en haut à droite dans les jeux. */
-(function(){
-  const b=$("quitter"), pts=[...$("quitterPoints").children]; let appuis=[], tm=0;
-  function montrer(n){ pts.forEach((p,i)=>p.classList.toggle("on", i<n)); }
-  b.addEventListener("pointerdown",e=>{ e.preventDefault();
-    const t=performance.now(); appuis=appuis.filter(x=>t-x<1500); appuis.push(t); montrer(appuis.length);
-    $("astuce").classList.add("show"); clearTimeout(tm);
-    tm=setTimeout(()=>{ $("astuce").classList.remove("show"); appuis=[]; montrer(0); },1600);
-    if(appuis.length>=3){ appuis=[]; montrer(0); $("astuce").classList.remove("show"); quitterJeu(); } });
-  b.addEventListener("click",e=>{ if(e.detail===0) quitterJeu(); });
-  b.addEventListener("contextmenu",e=>e.preventDefault());
-})();
-/* « Quitter le jeu » depuis le panneau de paramètres ARCADIA du jeu */
-addEventListener("message", e=>{
-  if (e.data==="ludo-quitter" && $("lecteur").classList.contains("open") && e.source===$("cadre").contentWindow) quitterJeu();
-});
-addEventListener("keydown",e=>{ if(e.key==="Escape" && $("lecteur").classList.contains("open") && !document.fullscreenElement) quitterJeu(); });
-
-/* ---------- Sauvegarde ---------- */
-function nomFichier(s){ return s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^\w-]+/g,"-").replace(/^-|-$/g,"").toLowerCase() || "jeu"; }
-function telecharger(blob, nom){
-  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=nom;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),4000);
-}
-$("btnMenu").onclick = (e)=>{ e.stopPropagation(); $("menuList").classList.toggle("open"); };
-addEventListener("click",()=> $("menuList").classList.remove("open"));
-$("btnExport").onclick = async ()=>{
-  const fiches = jeux.filter(j=>!j.coll && !j.pub);
-  if(!fiches.length) return toast("Aucun jeu ajouté à la main à sauvegarder.");
-  const perso = [];
-  for (const j of fiches){ const html = await lireHtml(j.id); if (html!=null){ const c=Object.assign({},j,{html}); delete c.aHtml; perso.push(c); } }
-  const data={format:"ludotheque",version:1,titre:lireTitre(),date:new Date().toISOString(),jeux:perso};
-  const d=new Date().toISOString().slice(0,10);
-  telecharger(new Blob([JSON.stringify(data)],{type:"application/json"}),`ludotheque-sauvegarde-${d}.json`);
-  toast("Sauvegarde téléchargée");
-};
-$("btnImport").onclick = ()=> $("fichierSauvegarde").click();
-$("fichierSauvegarde").onchange = (e)=>{ const f=e.target.files[0]; e.target.value=""; if(f) restaurer(f); };
-async function restaurer(f){
-  try{
-    const data=JSON.parse(await f.text());
-    if(data.format!=="ludotheque"||!Array.isArray(data.jeux)) throw 0;
-    let n=0;
-    for(const j of data.jeux){ if(!j.id||!j.html) continue; await enregistrer(j); n++; }
-    if(data.titre && lireTitre()==="Ma ludothèque") ecrireTitre(data.titre);
-    jeux = await tousLesJeux(); afficher();
-    toast(`${n} jeu${n>1?"x":""} restauré${n>1?"s":""}`);
-  }catch(e){ toast("Ce fichier n'est pas une sauvegarde de ludothèque."); }
-}
-
-/* ---------- Collection privée (jeux chiffrés, déverrouillés par le code) ---------- */
-const DOSSIER_COLL = "collection/";
-const texte = new TextEncoder();
-const b64enOctets = (s)=> Uint8Array.from(atob(s), c=>c.charCodeAt(0));
-const normaliserCode = (c)=> c.toUpperCase().replace(/[^A-Z0-9]/g,"");
-async function dechiffrer(cle, buf){
-  const b=new Uint8Array(buf);
-  return crypto.subtle.decrypt({name:"AES-GCM", iv:b.slice(0,12)}, cle, b.slice(12));
-}
-async function degzip(buf){
-  const flux = new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"));
-  return new Response(flux).text();
-}
-async function telecharger_(chemin){
-  const r = await fetch(DOSSIER_COLL+chemin, {cache:"no-store"});
-  if (!r.ok) throw new Error("HTTP "+r.status);
-  return r.arrayBuffer();
-}
-const importerCle = (brute)=> crypto.subtle.importKey("raw", brute, {name:"AES-GCM"}, false, ["decrypt"]);
-const hex = (buf)=> [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");
-async function lireAcces(){
-  const r = await fetch(DOSSIER_COLL+"acces.json",{cache:"no-store"});
-  if (r.status===404) return {codes:[]};
-  if (!r.ok) throw new Error("HTTP "+r.status);
-  return r.json();
-}
-/* Renvoie {cle, acces} : acces vaut null pour le code complet,
-   ou {id, cle} pour un code de test (qui n'ouvre qu'une partie de la collection). */
-async function cleDepuisCode(code){
-  const info = await (await fetch(DOSSIER_COLL+"cle.json",{cache:"no-store"})).json();
-  const base = await crypto.subtle.importKey("raw", texte.encode(normaliserCode(code)), "PBKDF2", false, ["deriveKey","deriveBits"]);
-  const k = await crypto.subtle.deriveKey({name:"PBKDF2", salt:b64enOctets(info.sel), iterations:info.iterations, hash:"SHA-256"},
-                                          base, {name:"AES-GCM", length:256}, false, ["decrypt"]);
-  try{
-    // la clé des jeux est gardée sur l'appareil, non exportable (le code, lui, n'est pas conservé)
-    return {cle: await importerCle(await dechiffrer(k, b64enOctets(info.cle))), acces:null};
-  }catch(e){}
-  // Pas le code complet : est-ce un code de test ?
-  const acc = await lireAcces();
-  if (acc.sel && acc.codes && acc.codes.length){
-    const bits = await crypto.subtle.deriveBits({name:"PBKDF2", salt:b64enOctets(acc.sel), iterations:acc.iterations, hash:"SHA-256"}, base, 256);
-    const tag = hex(await crypto.subtle.digest("SHA-256", new Uint8Array([...texte.encode("ludo-tag:"), ...new Uint8Array(bits)]))).slice(0,24);
-    const entree = acc.codes.find(c=>c.tag===tag);
-    if (entree){
-      const kw = await importerCle(bits);
-      const deux = new Uint8Array(await dechiffrer(kw, b64enOctets(entree.cle)));
-      return {cle: await importerCle(deux.slice(0,32)), acces:{id:entree.id, cle: await importerCle(deux.slice(32,64))}};
-    }
-  }
-  const err=new Error("code"); err.code=true; throw err;
-}
-/* Liste des jeux autorisés pour un code de test (null si le code a été supprimé). */
-async function jeuxAutorises(acces){
-  const acc = await lireAcces();
-  const entree = (acc.codes||[]).find(c=>c.id===acces.id);
-  if (!entree) return null;
-  const l = JSON.parse(new TextDecoder().decode(await dechiffrer(acces.cle, b64enOctets(entree.liste))));
-  return new Set(l.jeux||[]);
-}
-async function etatCollection(){
-  let cle=null; try{ cle = await lireReglage("cle"); }catch(e){}
-  const actif=!!cle;
-  $("btnActiver").hidden = actif; $("btnMajColl").hidden = !actif; $("btnDesactiver").hidden = !actif;
-  return actif;
-}
-let majEnCours = false;
-async function majCollection(silencieux, cle, progression){
-  if (majEnCours) return; majEnCours = true;
-  try{
-    cle = cle || await lireReglage("cle");
-    if (!cle) return;
-    const cat = JSON.parse(await degzip(await dechiffrer(cle, await telecharger_("catalogue.bin"))));
-    // Code de test : on ne garde que les jeux choisis pour ce code
-    let acces = null; try{ acces = await lireReglage("acces"); }catch(e){}
-    if (acces){
-      const ok = await jeuxAutorises(acces);
-      if (!ok){
-        // Le code de test a été supprimé : les jeux de la collection sont retirés de l'appareil
-        for (const j of jeux.filter(j=>j.coll)) await supprimer(j.id);
-        jeux = jeux.filter(j=>!j.coll);
-        await effacerReglage("cle"); await effacerReglage("acces"); await etatCollection(); afficher();
-        toast("Ce code de test n'est plus actif : les jeux de la collection ont été retirés");
-        return;
-      }
-      cat.jeux = cat.jeux.filter(e=>ok.has(e.id));
-    }
-    ordreCategories = cat.categories || [];
-    await ecrireReglage("categories", ordreCategories);
-    const parId = new Map(jeux.filter(j=>j.coll).map(j=>[j.id,j]));
-    const metaDe = e=>({nom:e.nom, emoji:e.emoji, couleur:e.couleur, dossier:e.categorie, miniature:e.miniature||null});
-    // nom, catégorie, icône… changés sans que le jeu change : on met juste les infos à jour
-    for (const e of cat.jeux){
-      const j=parId.get("c:"+e.id); if (!j || j.coll.empreinte!==e.empreinte || !j.aHtml) continue;
-      const meta=metaDe(e), avant=j.coll.meta||{}; let change=false;
-      for (const k in meta){ if (JSON.stringify(meta[k])!==JSON.stringify(avant[k])){ change=true; if (j[k]===avant[k]) j[k]=meta[k]; } }
-      if (change){ j.coll = {empreinte:e.empreinte, meta}; await enregistrer(j); }
-    }
-    const aFaire = cat.jeux.filter(e=>{ const j=parId.get("c:"+e.id); return !j || j.coll.empreinte!==e.empreinte || !j.aHtml; });
-    const total = aFaire.reduce((s,e)=>s+e.taille,0); let fait=0, nouveaux=0, majs=0;
-    for (const e of aFaire){
-      if (progression) progression(fait/total, e.nom);
-      const html = await degzip(await dechiffrer(cle, await telecharger_(e.fichier)));
-      const ancien = parId.get("c:"+e.id);
-      const meta = {nom:e.nom, emoji:e.emoji, couleur:e.couleur, dossier:e.categorie, miniature:e.miniature||null};
-      let j;
-      if (ancien){
-        j = ancien;
-        // on ne remplace que ce que l'utilisateur n'a pas personnalisé
-        for (const k in meta){ if (j[k] === (j.coll.meta||{})[k]) j[k]=meta[k]; }
-        majs++;
-      } else {
-        j = Object.assign({id:"c:"+e.id, ordre:cat.jeux.indexOf(e), ajout:Date.now(), miniTente:true}, meta);
-        jeux.push(j); nouveaux++;
-      }
-      j.html = html; j.internet = !!e.internet; j.miniAuto = false; j.miniTente = true;
-      j.coll = {empreinte:e.empreinte, meta};
-      await enregistrer(j);
-      fait += e.taille;
-    }
-    // Jeux retirés de la collection
-    const ids = new Set(cat.jeux.map(e=>"c:"+e.id)); let retires=0;
-    for (const j of jeux.filter(j=>j.coll && !ids.has(j.id))){ await supprimer(j.id); retires++; }
-    if (retires) jeux = jeux.filter(j=>!j.coll || ids.has(j.id));
-    if (progression) progression(1, "");
-    afficher();
-    const msg=[nouveaux?`${nouveaux} nouveau${nouveaux>1?"x":""} jeu${nouveaux>1?"x":""}`:"", majs?`${majs} mis à jour`:"", retires?`${retires} retiré${retires>1?"s":""}`:""].filter(Boolean).join(" · ");
-    if (msg) toast("Collection : "+msg); else if (!silencieux) toast("La collection est déjà à jour");
-  }catch(e){
-    if (!silencieux) toast("Mise à jour impossible pour l'instant (pas d'internet ?)");
-    if (progression) throw e;
-  }finally{ majEnCours=false; }
-}
-$("btnActiver").onclick = ()=>{
-  if (!stockageOK) return toast("Enregistrement impossible ici (voir le message en haut).");
-  $("codeErr").textContent=""; $("codeEtat").textContent=""; $("codeProg").hidden=true;
-  $("codeOk").disabled=false; $("codeInput").value=""; $("dlgCode").showModal(); $("codeInput").focus();
-};
-$("codeAnnuler").onclick = ()=>{ if(!majEnCours) $("dlgCode").close(); };
-$("codeInput").addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); $("codeOk").click(); } });
-$("codeOk").onclick = async ()=>{
-  const code=$("codeInput").value;
-  if (normaliserCode(code).length<6){ $("codeErr").textContent="Le code est trop court."; return; }
-  if (!navigator.onLine){ $("codeErr").textContent="Il faut internet pour l'activation (une seule fois)."; return; }
-  $("codeErr").textContent=""; $("codeOk").disabled=true; $("codeEtat").textContent="Vérification du code…";
-  let cle, acces;
-  try{ ({cle, acces} = await cleDepuisCode(code)); }
-  catch(e){
-    $("codeOk").disabled=false;
-    $("codeEtat").textContent="";
-    $("codeErr").textContent = e.code ? "Code incorrect. Vérifie les lettres et les chiffres." : "Connexion impossible. Réessaie avec internet.";
-    return;
-  }
-  await ecrireReglage("cle", cle);
-  if (acces) await ecrireReglage("acces", acces); else await effacerReglage("acces");
-  try{ if(navigator.storage && navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
-  $("codeProg").hidden=false;
-  try{
-    await majCollection(false, cle, (p,nom)=>{ $("codeProg").value=p; $("codeEtat").textContent = nom ? `Téléchargement… ${Math.round(p*100)} % (${nom})` : "Terminé !"; });
-    await etatCollection();
-    setTimeout(()=> $("dlgCode").close(), 700);
-  }catch(e){
-    $("codeOk").disabled=false;
-    $("codeErr").textContent="Le téléchargement s'est arrêté. Appuie à nouveau sur Activer pour reprendre.";
-  }
-};
-$("btnMajColl").onclick = ()=>{ toast("Recherche de nouveautés…"); majCollection(false); };
-$("btnMasques").onclick = async ()=>{
-  for (const j of jeux.filter(j=>j.masque)){ j.masque=false; await enregistrer(j); }
-  afficher(); toast("Tous les jeux sont réaffichés");
-};
-$("btnDesactiver").onclick = async ()=>{
-  if (!confirm("Retirer tous les jeux de la collection de cet appareil ?\n\nTes jeux ajoutés à la main sont gardés. Il faudra le code pour les retrouver.")) return;
-  for (const j of jeux.filter(j=>j.coll)) await supprimer(j.id);
-  jeux = jeux.filter(j=>!j.coll);
-  await effacerReglage("cle"); await effacerReglage("acces"); await etatCollection(); afficher(); toast("Collection retirée de cet appareil");
-};
-
-/* ---------- Accès libre (jeux ouverts à tous, sans code) ----------
-   Choisis dans outils/acces.html : « libre » (sans limite) ou « limité » (le jeu se bloque au bout
-   de la durée choisie). Ces jeux sont publiés non chiffrés dans public/ et gardés sur l'appareil. */
-const DOSSIER_PUB = "public/";
-let majPubEnCours = false;
-async function majPublic(){
-  if (majPubEnCours) return; majPubEnCours = true;
-  try{
-    let cat;
-    try{
-      const r = await fetch(DOSSIER_PUB+"catalogue.json",{cache:"no-store"});
-      if (r.status===404) cat = {jeux:[]}; else if (!r.ok) return; else cat = await r.json();
-    }catch(e){ return; }   // pas d'internet : on garde ce qui est déjà sur l'appareil
-    const liste = Array.isArray(cat.jeux) ? cat.jeux : [];
-    ordrePublic = cat.categories || [];
-    try{ await ecrireReglage("categoriesPub", ordrePublic); }catch(e){}
-    const parId = new Map(jeux.filter(j=>j.pub).map(j=>[j.id,j]));
-    let change = false;
-    for (const e of liste){
-      const id = "p:"+e.id, ancien = parId.get(id);
-      const meta = {nom:e.nom, emoji:e.emoji, couleur:e.couleur, dossier:e.categorie||"", miniature:e.miniature||null};
-      const pub = {mode:e.mode==="limite"?"limite":"libre", duree:Number(e.duree||cat.duree)||120, empreinte:e.empreinte, fichier:e.fichier, meta};
-      if (ancien && ancien.pub.empreinte===e.empreinte){
-        // même version du jeu : seuls le nom, l'image, le mode ou la durée ont pu changer
-        const avant = ancien.pub.meta||{}; let c = false;
-        for (const k in meta){ if (JSON.stringify(meta[k])!==JSON.stringify(avant[k])){ c=true; if (ancien[k]===avant[k]) ancien[k]=meta[k]; } }
-        if (c || ancien.pub.mode!==pub.mode || ancien.pub.duree!==pub.duree || ancien.pub.fichier!==pub.fichier){ ancien.pub = pub; await enregistrer(ancien); change = true; }
-        continue;
-      }
-      // Nouveau jeu, ou nouvelle version : seule la fiche est gardée ; le jeu lui-même
-      // n'est téléchargé qu'à sa première ouverture (pas de gros téléchargement à l'arrivée).
-      let j = ancien;
-      if (j){ const avant=j.pub.meta||{}; for (const k in meta){ if (j[k]===avant[k]) j[k]=meta[k]; }
-              try{ await req("readwrite", st=>st.delete(j.id), "html"); }catch(err){} }
-      else { j = Object.assign({id, ordre:liste.indexOf(e), ajout:Date.now()}, meta); jeux.push(j); }
-      j.aHtml = false; j.internet = !!e.internet; j.miniAuto = false; j.miniTente = true; j.pub = pub;
-      await enregistrer(j); change = true;
-    }
-    // Jeux remis en « invisible » : retirés de l'appareil
-    const ids = new Set(liste.map(e=>"p:"+e.id));
-    for (const j of jeux.filter(j=>j.pub && !ids.has(j.id))){ await supprimer(j.id); change = true; }
-    jeux = jeux.filter(j=>!j.pub || ids.has(j.id));
-    if (change) afficher();
-  }finally{ majPubEnCours = false; }
-}
-
-/* ---------- Démarrage ---------- */
-(async function(){
-  dbPromise = ouvrirDB();
-  try{
-    jeux = await tousLesJeux();
-  }catch(e){
-    stockageOK=false;
-    const b=$("bandeau"); b.style.display="block";
-    b.innerHTML="⚠️ Ce navigateur ne permet pas d'enregistrer des jeux quand la ludothèque est ouverte de cette façon. Ouvre-la plutôt depuis son adresse web (version installée), elle fonctionnera ensuite hors ligne.";
-  }
-  try{ ordreCategories = (await lireReglage("categories")) || []; }catch(e){}
-  try{ ordrePublic = (await lireReglage("categoriesPub")) || []; }catch(e){}
-  afficher();
-  if (stockageOK) etatCollection().then(actif=>{ if(actif && navigator.onLine) majCollection(true); });
-  if (stockageOK && navigator.onLine) majPublic();
-  // Jeux déjà présents sans miniature : on les photographie une fois, tranquillement
-  setTimeout(()=> jeux.filter(j=>!j.miniature && !j.miniTente).forEach(demanderMiniature), 1500);
-  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
-  if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){
-    navigator.serviceWorker.register("sw.js").catch(()=>{});
-  }
-})();
+  onglets.forEach(b=>b.onclick=()=>montre(b.dataset.t));
+  const h=location.hash.slice(1); if(document.getElementById(h)) montre(h);
 </script>
 </body>
 </html>
