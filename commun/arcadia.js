@@ -427,6 +427,7 @@ var CSS = '\
  height:60px;min-width:60px;padding:0 18px;border-radius:30px;border:0;background:#1e3f86;color:#fff;font-size:28px;font-weight:700;\
  box-shadow:0 2px 10px rgba(0,0,0,.35);cursor:pointer;display:flex;align-items:center;gap:8px}\
 #arcadia-pause span{font-size:18px}\
+[data-arcadia-ui][hidden]{display:none!important}\
 #arcadia-voile{position:fixed;inset:0;z-index:2147482998;background:rgba(14,30,66,.72);display:grid;place-items:center;color:#fff;\
  font-size:clamp(36px,8vw,72px);font-weight:700;text-align:center}\
 #arcadia-voile small{display:block;font-size:clamp(18px,3vw,26px);font-weight:500;margin-top:10px}\
