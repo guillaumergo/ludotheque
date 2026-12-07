@@ -106,6 +106,19 @@
   .section small{font-size:14px;color:var(--muted);font-weight:500}
   .groupe{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px}
   #grid.sections{display:block}
+  /* Accueil : une grosse tuile par catégorie */
+  #grid.cats{grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:22px}
+  .ctile{position:relative;border:0;border-radius:30px;min-height:220px;cursor:pointer;font:inherit;color:#fff;background:var(--c);
+         display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px 16px;
+         box-shadow:0 7px 0 rgba(0,0,0,.2);transition:transform .08s}
+  .ctile:active{transform:translateY(4px);box-shadow:0 3px 0 rgba(0,0,0,.2)}
+  .ctile:focus-visible{outline:5px solid #ffd166;outline-offset:3px}
+  .ctile .emo{font-size:clamp(70px,9vw,96px);line-height:1;filter:drop-shadow(0 4px 3px rgba(0,0,0,.2))}
+  .ctile .nom{font-size:clamp(22px,2.6vw,27px);font-weight:800;text-align:center;line-height:1.15;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+  .ctile .nb{font-size:16px;font-weight:600;background:rgba(255,255,255,.22);border-radius:999px;padding:4px 12px}
+  @media (max-width:520px){ #grid.cats{grid-template-columns:repeat(2,1fr);gap:14px} .ctile{min-height:170px;border-radius:24px}
+    .ctile .emo{font-size:58px} .ctile .nom{font-size:19px} }
+  .chip.accueil{font-size:20px}
   .tile .lim{position:absolute;top:10px;right:10px;background:#ffd166;border-radius:999px;padding:3px 8px;font-size:13px;color:var(--ink);z-index:1;font-weight:700}
   body.edit .tile .lim{display:none}
   #fin{position:absolute;inset:0;background:rgba(70,70,70,.6);display:none;align-items:center;justify-content:center;z-index:1;padding:20px}
@@ -363,42 +376,61 @@ function couleurCat(d){
   if (k>=0) return COULEURS_CAT[k % COULEURS_CAT.length];
   let n=0; for (const c of d) n=(n*31+c.charCodeAt(0))>>>0; return COULEURS_CAT[n % COULEURS_CAT.length];
 }
+const EMOJI_CAT = {"Action-réaction 1":"👆","Action-réaction 2":"✌️","Action-réaction 3":"🤹","Fonctions supérieures":"🧠",
+  "Grammaire":"📘","Conjugaison":"⏳","Orthographe":"🔤","Gramothèque":"📚","Serious game":"🩺","Graphisme":"✏️",
+  "Clavier":"⌨️","Jeux vidéo":"🎮","Livres":"📖","Multijoueur":"👥","Caméra":"📷","Prototypes":"🧪",
+  "Fauteuil roulant":"♿","Outils":"🛠️"};
+const AUTRES = "__autres";   // filtre des jeux sans catégorie
+const dansFiltre = (j)=> filtre===AUTRES ? !j.dossier : j.dossier===filtre;
+function ouvrirCategorie(d){
+  filtre=d; afficher(); scrollTo(0,0);
+  try{ if(!(history.state&&history.state.cat)) history.pushState({cat:1},""); else history.replaceState({cat:1},""); }catch(e){}
+}
+function retourAccueil(){
+  if (filtre==="Tous") return;
+  try{ if(history.state&&history.state.cat){ history.back(); return; } }catch(e){}
+  filtre="Tous"; afficher(); scrollTo(0,0);
+}
+addEventListener("popstate", ()=>{ if(filtre!=="Tous" && !enCours){ filtre="Tous"; afficher(); scrollTo(0,0); } });
 function afficher(){
   document.title = "ARCADIA – ludothèque";
   const ds = dossiers();
-  if (filtre!=="Tous" && !ds.includes(filtre)) filtre="Tous";
+  const sansCat = visibles().some(j=>!j.dossier);
+  if (filtre!=="Tous" && !ds.includes(filtre) && !(filtre===AUTRES && sansCat)) filtre="Tous";
   const chips = $("chips"); chips.innerHTML="";
-  if (ds.length){
-    chips.classList.toggle("choisi", filtre!=="Tous");
-    ["Tous",...ds].forEach(d=>{
-      const b=document.createElement("button"); b.className="chip"+(d===filtre?" on":""); b.textContent=d;
-      b.style.setProperty("--c", couleurCat(d));
-      b.onclick=()=>{filtre=d; afficher(); scrollTo(0,0);}; chips.appendChild(b);
+  // Dans une catégorie : un bouton Accueil + les autres catégories pour passer de l'une à l'autre
+  if (ds.length && filtre!=="Tous"){
+    chips.classList.add("choisi");
+    const acc=document.createElement("button"); acc.className="chip accueil on"; acc.textContent="🏠 Accueil";
+    acc.style.setProperty("--c", couleurCat("Tous")); acc.onclick=retourAccueil; chips.appendChild(acc);
+    [...ds, ...(sansCat?[AUTRES]:[])].forEach(d=>{
+      const b=document.createElement("button"); b.className="chip"+(d===filtre?" on":"");
+      b.textContent = d===AUTRES ? "Mes autres jeux" : d;
+      b.style.setProperty("--c", couleurCat(d===AUTRES?"":d));
+      b.onclick=()=>ouvrirCategorie(d); chips.appendChild(b);
     });
-  }
+  } else chips.classList.remove("choisi");
   $("listeDossiers").innerHTML = [...new Set([...ordreCategories,...ds])].map(d=>`<option value="${d.replace(/"/g,"&quot;")}">`).join("");
   const grid=$("grid"); grid.innerHTML="";
   const tri=(a,b)=> (a.ordre??0)-(b.ordre??0);
   if (filtre==="Tous" && ds.length){
-    // Vue complète : une section par catégorie, dans l'ordre
-    grid.className="sections";
-    const groupes=[...ds, ""];
-    groupes.forEach(d=>{
+    // Accueil : une grosse tuile par catégorie, sans les jeux
+    grid.className="cats";
+    [...ds, ""].forEach(d=>{
       const liste=visibles().filter(j=>(j.dossier||"")===d).sort(tri);
       if(!liste.length) return;
-      const h=document.createElement("h2"); h.className="section";
-      h.innerHTML=`<button class="cat" type="button"></button><small></small>`;
-      h.firstChild.textContent = d || "Mes autres jeux";
-      h.firstChild.style.setProperty("--c", couleurCat(d));
-      if (d) h.firstChild.onclick=()=>{filtre=d; afficher(); scrollTo(0,0);};
-      h.lastChild.textContent = liste.length+" jeu"+(liste.length>1?"x":"");
-      const g=document.createElement("div"); g.className="groupe";
-      liste.forEach(j=>g.appendChild(tuile(j)));
-      grid.append(h,g);
+      const b=document.createElement("button"); b.className="ctile"; b.type="button";
+      b.style.setProperty("--c", couleurCat(d));
+      b.innerHTML=`<span class="emo"></span><span class="nom"></span><span class="nb"></span>`;
+      b.querySelector(".emo").textContent = EMOJI_CAT[d] || (d ? liste[0].emoji || "🎲" : "🧸");
+      b.querySelector(".nom").textContent = d || "Mes autres jeux";
+      b.querySelector(".nb").textContent = liste.length+" jeu"+(liste.length>1?"x":"");
+      b.onclick=()=>ouvrirCategorie(d || AUTRES);
+      grid.appendChild(b);
     });
   } else {
     grid.className="";
-    visibles().filter(j=> filtre==="Tous" || j.dossier===filtre).sort(tri).forEach(j=>grid.appendChild(tuile(j)));
+    visibles().filter(j=> filtre==="Tous" || dansFiltre(j)).sort(tri).forEach(j=>grid.appendChild(tuile(j)));
   }
   $("vide").hidden = visibles().length>0 || !stockageOK;
   const nbMasques = jeux.filter(j=>j.masque).length;
@@ -433,7 +465,7 @@ async function ajouterFichiers(files){
     } else {
       const j = { id:nouvelId(), nom, emoji:emojiPour(nom+" "+f.name),
                   couleur:COULEURS[jeux.length % COULEURS.length],
-                  dossier: filtre!=="Tous" ? filtre : "", html,
+                  dossier: (filtre!=="Tous" && filtre!==AUTRES) ? filtre : "", html,
                   ordre: Date.now(), ajout: Date.now() };
       await enregistrer(j); jeux.push(j); ajoutes++;
       demanderMiniature(j);
