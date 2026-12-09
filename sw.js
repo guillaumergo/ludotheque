@@ -21,6 +21,8 @@ self.addEventListener("fetch", (e) => {
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
   // Les jeux de la collection sont déjà gardés dans la ludothèque : pas de double copie
   if (new URL(req.url).pathname.includes("/collection/")) return;
+  // Le photomaton autonome (/photomaton/) a sa propre copie hors ligne
+  if (new URL(req.url).pathname.includes("/photomaton/")) return;
   // Les jeux en accès libre aussi (seul public/catalogue.json passe par la copie)
   if (new URL(req.url).pathname.includes("/public/j/")) return;
   e.respondWith(
