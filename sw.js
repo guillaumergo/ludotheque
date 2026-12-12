@@ -1,5 +1,5 @@
 // Garde la ludothèque disponible hors ligne une fois ouverte une première fois.
-const CACHE = "ludotheque-v8";
+const CACHE = "ludotheque-v9";
 const FICHIERS = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./html2canvas.min.js", "./commun/arcadia-logo.webp"];
 
 self.addEventListener("install", (e) => {
