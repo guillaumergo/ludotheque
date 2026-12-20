@@ -1,0 +1,4 @@
+Module de suivi du corps partagé par les jeux caméra (Avatar miroir, Capitaine Laser).
+MediaPipe Tasks Vision 1.5.0 et modèle Pose Landmarker Lite, © Google, licence Apache 2.0.
+https://github.com/google-ai-edge/mediapipe
+Fichiers compressés en gzip.
