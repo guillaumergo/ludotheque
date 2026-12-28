@@ -690,7 +690,7 @@ function versionJeu(html, limite){
   const s = SCRIPT_JEU + (limite ? SCRIPT_LIMITE : "");
   return /<head[^>]*>/i.test(html) ? html.replace(/<head[^>]*>/i, m=>m+s) : s+html;
 }
-let minuterieEssai = 0;
+let minuterieEssai = 0, jeuOuvert = null, retourVers = null;
 function finEssai(duree){
   minuterieEssai = 0;
   if (!$("lecteur").classList.contains("open")) return;
@@ -707,6 +707,7 @@ function pleinEcranLecteur(){
 addEventListener("message", e=>{ if (e.data==="ludo-plein-ecran" && $("lecteur").classList.contains("open")) pleinEcranLecteur(); });
 async function jouer(j){
   if (enCours) return;
+  jeuOuvert = j.id;
   enCours = "…";
   let html; try{ html = await lireHtml(j.id); }catch(e){}
   if (html==null && j.pub){
@@ -732,6 +733,11 @@ async function jouer(j){
   setTimeout(()=>{ try{ $("cadre").focus(); $("cadre").contentWindow.focus(); }catch(e){} },300);
 }
 function quitterJeu(){
+  const vers = retourVers && jeux.find(j=>j.id===retourVers); retourVers=null;
+  fermerLecteur();
+  if (vers) jouer(vers);
+}
+function fermerLecteur(){
   clearTimeout(minuterieEssai); minuterieEssai=0;
   $("cadre").src="about:blank";
   $("lecteur").classList.remove("gele"); $("fin").classList.remove("open");
@@ -759,6 +765,19 @@ let bloqueJusqua = 0;
   b.addEventListener("click",e=>{ if(e.detail===0) quitterJeu(); });
   b.addEventListener("contextmenu",e=>e.preventDefault());
 })();
+/* « Quel jeu choisir » (et lui seul) peut demander la liste des jeux présents et en lancer un.
+   Quand on quitte le jeu lancé, on revient à ses propositions. */
+const EST_CHOIX = (id)=> /^c:(proto-)?quel-jeu(-v\d+)?$/.test(id||"");
+const jeuParRef = (ref)=> jeux.find(j=>j.id==="c:"+ref);
+addEventListener("message", e=>{
+  const d=e.data;
+  if (!d || typeof d!=="object" || e.source!==$("cadre").contentWindow || !EST_CHOIX(jeuOuvert) || !$("lecteur").classList.contains("open")) return;
+  if (d.type==="ludo-liste") e.source.postMessage({type:"ludo-liste", ids:jeux.filter(j=>j.coll).map(j=>j.id.slice(2))},"*");
+  else if (d.type==="ludo-lancer" && typeof d.id==="string"){
+    const j=jeuParRef(d.id); if (!j) return toast("Ce jeu n'est pas sur cet appareil");
+    const choix=jeuOuvert; fermerLecteur(); retourVers=choix; jouer(j);
+  }
+});
 /* « Quitter le jeu » depuis le panneau de paramètres ARCADIA du jeu */
 addEventListener("message", e=>{
   if (e.data==="ludo-quitter" && $("lecteur").classList.contains("open") && e.source===$("cadre").contentWindow) quitterJeu();
