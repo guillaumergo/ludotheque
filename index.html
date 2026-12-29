@@ -372,12 +372,13 @@ const COULEURS_CAT = ["#d9480f","#2b8a3e","#7048e8","#c2255c","#0b7285","#2f6fdb
 function couleurCat(d){
   if (d==="Tous") return "#22283a";
   if (!d) return "#495057";
-  const i = ordreCategories.indexOf(d), k = i>=0 ? i : ordrePublic.indexOf(d);
+  if (d==="Maths") return "#1864ab";   // hors de la suite, pour ne pas décaler les couleurs des autres catégories
+  const rangC = l=>l.filter(x=>x!=="Maths").indexOf(d), i = rangC(ordreCategories), k = i>=0 ? i : rangC(ordrePublic);
   if (k>=0) return COULEURS_CAT[k % COULEURS_CAT.length];
   let n=0; for (const c of d) n=(n*31+c.charCodeAt(0))>>>0; return COULEURS_CAT[n % COULEURS_CAT.length];
 }
 const EMOJI_CAT = {"Action-réaction 1":"👆","Action-réaction 2":"✌️","Action-réaction 3":"🤹","Fonctions supérieures":"🧠","CAA":"💬",
-  "Grammaire":"📘","Conjugaison":"⏳","Orthographe":"🔤","Gramothèque":"📚","Mathothèque":"🔢","Serious game":"🩺","Graphisme":"✏️",
+  "Grammaire":"📘","Conjugaison":"⏳","Orthographe":"🔤","Gramothèque":"📚","Mathothèque":"🔢","Maths":"📐","Serious game":"🩺","Graphisme":"✏️",
   "Clavier":"⌨️","Jeux vidéo":"🎮","Livres":"📖","Multijoueur":"👥","Respi":"🌬️","Caméra":"📷","Prototypes":"🧪",
   "Fauteuil roulant":"♿","Outils":"🛠️"};
 const AUTRES = "__autres";   // filtre des jeux sans catégorie
